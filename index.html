@@ -1,0 +1,2610 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#000000">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><svg viewBox='0 0 24 24' width='90' height='90' y='5' x='5'><path d='M12 2C10 2 9 4 9 6C9 8 8 10 7 12C6 14 5 16 5 18C5 20 7 22 9 22H15C17 22 19 20 19 18C19 16 18 14 17 12C16 10 15 8 15 6C15 4 14 2 12 2M10 6C10 5 11 4 12 4C13 4 14 5 14 6M9 12C8 13 7 15 7 18C7 19 8 20 9 20H15C16 20 17 19 17 18C17 15 16 13 15 12' fill='%230D9488' stroke='none'/></svg></svg>">
+<title>Second Brain</title>
+<script>
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('./sw.js').catch(() => {});
+}
+</script>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap');
+
+  /* ===== THEME VARIABLES ===== */
+  :root {
+    --green: #0D9488;
+    --green-soft: #2DD4BF;
+    --green-deep: #115E59;
+    --green-glow: rgba(13,148,136,0.15);
+    --green-glow-strong: rgba(13,148,136,0.25);
+    --red: #EF4444;
+    --orange: #F59E0B;
+    --blue: #60A5FA;
+    --purple: #C084FC;
+    --pink: #F472B6;
+    --cream: #FAF9F5;
+
+    /* Dark mode (default - editorial dark canvas) */
+    --bg: #000000;
+    --bg-elevated: rgba(255,255,255,0.04);
+    --bg-card: rgba(255,255,255,0.06);
+    --bg-card-hover: rgba(255,255,255,0.09);
+    --bg-input: rgba(255,255,255,0.06);
+    --bg-glass: rgba(255,255,255,0.05);
+    --border: rgba(255,255,255,0.08);
+    --border-subtle: rgba(255,255,255,0.04);
+    --text: #ECE5EA;
+    --text-secondary: rgba(236,229,234,0.55);
+    --text-tertiary: rgba(236,229,234,0.3);
+    --text-heading: #FAF9F5;
+    --shadow: none;
+    --shadow-lg: 0 8px 32px rgba(0,0,0,0.4);
+    --nav-bg: rgba(0,0,0,0.85);
+    --nav-border: rgba(255,255,255,0.06);
+    --blur: blur(40px);
+    --tag-bg: rgba(255,255,255,0.06);
+  }
+
+  [data-theme="light"] {
+    --bg: #FAF9F5;
+    --bg-elevated: rgba(0,0,0,0.02);
+    --bg-card: rgba(255,255,255,0.8);
+    --bg-card-hover: rgba(255,255,255,0.95);
+    --bg-input: rgba(0,0,0,0.03);
+    --bg-glass: rgba(255,255,255,0.65);
+    --border: rgba(0,0,0,0.06);
+    --border-subtle: rgba(0,0,0,0.03);
+    --text: #1A1A19;
+    --text-secondary: rgba(20,20,19,0.5);
+    --text-tertiary: rgba(20,20,19,0.28);
+    --text-heading: #141413;
+    --shadow: 0 1px 3px rgba(0,0,0,0.04);
+    --shadow-lg: 0 8px 32px rgba(0,0,0,0.06);
+    --nav-bg: rgba(250,249,245,0.85);
+    --nav-border: rgba(0,0,0,0.06);
+    --blur: blur(40px);
+    --tag-bg: rgba(0,0,0,0.04);
+  }
+
+  /* ===== RESET ===== */
+  * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+  body {
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'SF Pro Display', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    max-width: 430px;
+    margin: 0 auto;
+    min-height: 100vh;
+    min-height: 100dvh;
+    overflow-x: hidden;
+    -webkit-font-smoothing: antialiased;
+    transition: background 0.4s ease, color 0.3s ease;
+  }
+
+  button { font-family: inherit; cursor: pointer; border: none; background: none; color: inherit; }
+  input, textarea { font-family: inherit; color: inherit; }
+  ::-webkit-scrollbar { width: 0; }
+
+  /* ===== APP ===== */
+  .app { padding-bottom: 88px; }
+
+  /* ===== HEADER ===== */
+  .header {
+    padding: 20px 24px 8px;
+    display: flex; justify-content: space-between; align-items: flex-start;
+  }
+
+  .greeting {
+    font-size: 12px; font-weight: 400; letter-spacing: 1.5px;
+    text-transform: uppercase; color: var(--text-tertiary);
+    margin-bottom: 6px;
+  }
+
+  .date-title {
+    font-size: 28px; font-weight: 300; letter-spacing: -0.3px;
+    color: var(--text-heading); line-height: 1.15;
+  }
+
+  .header-right { display: flex; align-items: center; gap: 8px; margin-top: 6px; }
+
+  .theme-toggle {
+    width: 38px; height: 38px; border-radius: 50%;
+    background: var(--bg-card); backdrop-filter: var(--blur);
+    -webkit-backdrop-filter: var(--blur);
+    border: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 15px; transition: all 0.3s ease;
+  }
+  .theme-toggle:active { transform: scale(0.92); }
+
+  /* ===== STREAK CARD ===== */
+  .streak-card {
+    margin: 16px 24px 14px;
+    padding: 18px 22px;
+    background: linear-gradient(135deg, rgba(34,197,94,0.12), rgba(34,197,94,0.04));
+    border: 1px solid rgba(34,197,94,0.15);
+    border-radius: 20px;
+    display: flex; align-items: center; gap: 16px;
+    backdrop-filter: var(--blur);
+    -webkit-backdrop-filter: var(--blur);
+  }
+
+  .streak-fire { font-size: 28px; line-height: 1; }
+  .streak-info { flex: 1; }
+
+  .streak-number {
+    font-size: 20px; font-weight: 700; color: var(--green);
+    letter-spacing: -0.3px;
+  }
+
+  .streak-sub {
+    font-size: 11px; font-weight: 400; color: var(--text-secondary);
+    margin-top: 2px; letter-spacing: 0.2px;
+  }
+
+  .streak-week { display: flex; gap: 4px; }
+  .streak-day {
+    width: 24px; height: 24px; border-radius: 8px;
+    background: var(--bg-card);
+    border: 1px solid var(--border-subtle);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 8px; font-weight: 600; color: var(--text-tertiary);
+    letter-spacing: 0.5px; text-transform: uppercase;
+    transition: all 0.3s ease;
+  }
+  .streak-day.filled { background: var(--green-glow); border-color: rgba(34,197,94,0.2); color: var(--green); }
+  .streak-day.today { background: var(--green); border-color: var(--green); color: #000; font-weight: 700; }
+
+  /* ===== XP BAR ===== */
+  .xp-bar {
+    margin: 0 24px 14px;
+    padding: 14px 18px;
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    backdrop-filter: var(--blur);
+    -webkit-backdrop-filter: var(--blur);
+  }
+
+  .xp-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+  .xp-level { font-size: 12px; font-weight: 600; letter-spacing: 0.3px; }
+  .xp-level span { color: var(--green); }
+  .xp-amount { font-size: 10px; color: var(--text-tertiary); font-weight: 500; letter-spacing: 0.5px; }
+
+  .xp-track { height: 4px; background: var(--bg-elevated); border-radius: 2px; overflow: hidden; }
+  .xp-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--green), var(--green-soft));
+    border-radius: 2px; transition: width 0.6s cubic-bezier(0.16,1,0.3,1);
+  }
+
+  /* ===== ENERGY & MOOD ROW ===== */
+  .checkin-row { display: flex; gap: 10px; margin: 0 24px 14px; }
+
+  .checkin-card {
+    flex: 1; padding: 14px 14px 12px;
+    background: var(--bg-card); border: 1px solid var(--border);
+    border-radius: 16px;
+    backdrop-filter: var(--blur);
+    -webkit-backdrop-filter: var(--blur);
+  }
+
+  .checkin-label {
+    font-size: 9px; font-weight: 500; color: var(--text-tertiary);
+    text-transform: uppercase; letter-spacing: 1.5px;
+    margin-bottom: 10px;
+  }
+
+  .energy-bars { display: flex; gap: 5px; align-items: flex-end; }
+  .energy-bar {
+    flex: 1; border-radius: 3px; background: var(--bg-elevated);
+    border: none; cursor: pointer; transition: all 0.2s ease;
+  }
+  .energy-bar:nth-child(1) { height: 10px; }
+  .energy-bar:nth-child(2) { height: 14px; }
+  .energy-bar:nth-child(3) { height: 18px; }
+  .energy-bar:nth-child(4) { height: 22px; }
+  .energy-bar:nth-child(5) { height: 26px; }
+  .energy-bar.active { background: var(--green); }
+
+  .energy-text {
+    font-size: 9px; color: var(--text-tertiary); margin-top: 8px;
+    text-align: center; font-weight: 500; letter-spacing: 0.5px;
+    text-transform: uppercase;
+  }
+
+  .mood-options { display: flex; gap: 5px; }
+  .mood-btn {
+    flex: 1; padding: 7px 4px; border-radius: 10px;
+    background: var(--bg-elevated); font-size: 17px;
+    display: flex; align-items: center; justify-content: center;
+    cursor: pointer; transition: all 0.2s ease;
+    border: 1.5px solid transparent;
+  }
+  .mood-btn.active {
+    border-color: var(--green); background: var(--green-glow);
+    transform: scale(1.08);
+  }
+
+  /* ===== SECTIONS ===== */
+  .section { margin: 0 24px 22px; }
+  .section-header {
+    display: flex; justify-content: space-between; align-items: baseline;
+    margin-bottom: 10px; padding: 0;
+  }
+  .section-title {
+    font-size: 10px; font-weight: 500; color: var(--text-tertiary);
+    text-transform: uppercase; letter-spacing: 1.8px;
+  }
+  .section-meta {
+    font-size: 10px; color: var(--text-tertiary);
+    font-weight: 500; letter-spacing: 0.5px;
+  }
+
+  /* ===== TASK ITEMS (must-haves + dump tasks) ===== */
+  .task-item {
+    display: flex; align-items: center; gap: 14px;
+    padding: 14px 16px; background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 14px; margin-bottom: 6px;
+    backdrop-filter: var(--blur);
+    -webkit-backdrop-filter: var(--blur);
+    transition: all 0.25s ease; cursor: pointer;
+  }
+  .task-item:active { transform: scale(0.98); background: var(--bg-card-hover); }
+  .task-item.checked { opacity: 0.35; }
+
+  .task-check {
+    width: 20px; height: 20px;
+    border: 1.5px solid var(--border);
+    border-radius: 50%; flex-shrink: 0;
+    display: flex; align-items: center; justify-content: center;
+    transition: all 0.25s ease;
+    background: transparent;
+  }
+  .task-check.done {
+    background: var(--green); border-color: var(--green);
+  }
+  .task-check.done::after {
+    content: '\2713'; color: #000; font-size: 11px; font-weight: 700;
+  }
+
+  .task-content { flex: 1; min-width: 0; }
+  .task-label { font-size: 14px; font-weight: 500; color: var(--text); letter-spacing: -0.1px; }
+  .task-item.checked .task-label { text-decoration: line-through; color: var(--text-tertiary); }
+  .task-sub { font-size: 11px; color: var(--text-tertiary); margin-top: 2px; font-weight: 400; }
+
+  /* Pill tags */
+  .tag {
+    font-size: 9px; font-weight: 600; padding: 4px 10px;
+    border-radius: 50px; letter-spacing: 0.5px;
+    text-transform: uppercase; white-space: nowrap;
+  }
+  .tag-focus { background: rgba(96,165,250,0.12); color: var(--blue); }
+  .tag-health { background: var(--green-glow); color: var(--green); }
+  .tag-faith { background: rgba(192,132,252,0.12); color: var(--purple); }
+  .tag-family { background: rgba(245,158,11,0.12); color: var(--orange); }
+  .tag-urgent { background: rgba(239,68,68,0.12); color: var(--red); }
+  .tag-done { background: var(--tag-bg); color: var(--text-tertiary); }
+
+  /* ===== BRAIN DUMP ===== */
+  .brain-dump {
+    margin: 0 24px 20px;
+    background: var(--bg-card); border: 1px solid var(--border);
+    border-radius: 16px; overflow: hidden;
+    backdrop-filter: var(--blur);
+    -webkit-backdrop-filter: var(--blur);
+  }
+  .brain-dump-input {
+    width: 100%; padding: 16px 18px 8px; border: none; outline: none;
+    background: transparent; font-size: 14px; font-weight: 400;
+    resize: none; min-height: 44px; line-height: 1.5;
+    letter-spacing: -0.1px;
+  }
+  .brain-dump-input::placeholder { color: var(--text-tertiary); }
+  .brain-dump-actions {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 8px 14px 12px;
+  }
+  .brain-dump-hint { font-size: 10px; color: var(--text-tertiary); font-weight: 400; letter-spacing: 0.3px; }
+  .brain-dump-btn {
+    padding: 7px 18px; border-radius: 50px;
+    background: var(--green); color: #000;
+    font-size: 11px; font-weight: 600; letter-spacing: 0.3px;
+    transition: all 0.2s ease;
+  }
+  .brain-dump-btn:active { transform: scale(0.95); }
+  .brain-dump-btn:disabled { opacity: 0.3; }
+
+  /* ===== DUMP TASK LIST ===== */
+  .dump-task {
+    display: flex; align-items: center; gap: 10px;
+    padding: 11px 14px; background: var(--bg-card);
+    border: 1px solid var(--border); border-radius: 12px;
+    margin-bottom: 5px;
+    backdrop-filter: var(--blur); -webkit-backdrop-filter: var(--blur);
+  }
+  .dump-task.done { opacity: 0.3; }
+  .dump-task .task-check { width: 18px; height: 18px; }
+  .dump-task .task-label { font-size: 13px; font-weight: 400; }
+  .dump-task.done .task-label { text-decoration: line-through; }
+
+  .dump-task-xp {
+    font-size: 9px; font-weight: 700; color: var(--green);
+    background: var(--green-glow); padding: 3px 8px;
+    border-radius: 50px; white-space: nowrap; letter-spacing: 0.3px;
+  }
+
+  .difficulty-btns { display: flex; gap: 3px; margin-left: auto; }
+  .diff-btn {
+    font-size: 9px; font-weight: 600; padding: 3px 7px;
+    border-radius: 50px; border: 1px solid var(--border);
+    background: transparent; color: var(--text-tertiary);
+    letter-spacing: 0.3px;
+    transition: all 0.15s ease;
+  }
+  .diff-btn.active { border-color: var(--green); color: var(--green); background: var(--green-glow); }
+
+  .delete-btn {
+    width: 24px; height: 24px; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 13px; color: var(--text-tertiary);
+    background: transparent; flex-shrink: 0;
+    transition: all 0.15s;
+  }
+  .delete-btn:hover { color: var(--red); }
+
+  /* ===== TIME BLOCKS ===== */
+  .time-block { display: flex; gap: 10px; margin-bottom: 4px; }
+  .time-col { width: 42px; text-align: right; flex-shrink: 0; padding-top: 11px; }
+  .time-text {
+    font-size: 10px; font-weight: 500; color: var(--text-tertiary);
+    letter-spacing: 0.3px;
+  }
+
+  .block-card {
+    flex: 1; padding: 11px 14px; border-radius: 12px;
+    border-left: 3px solid; background: var(--bg-card);
+    border-top: 1px solid var(--border);
+    border-right: 1px solid var(--border);
+    border-bottom: 1px solid var(--border);
+    position: relative; overflow: hidden;
+    transition: all 0.25s ease; cursor: pointer;
+    backdrop-filter: var(--blur); -webkit-backdrop-filter: var(--blur);
+  }
+  .block-card:active { transform: scale(0.98); }
+
+  .block-card.active-block {
+    box-shadow: 0 0 20px var(--green-glow);
+  }
+
+  .block-card.cat-focus { border-left-color: var(--blue); }
+  .block-card.cat-health { border-left-color: var(--green); }
+  .block-card.cat-family { border-left-color: var(--orange); }
+  .block-card.cat-faith { border-left-color: var(--purple); }
+  .block-card.cat-free { border-left-color: var(--text-tertiary); }
+
+  .block-card.active-block.cat-focus { border-color: rgba(96,165,250,0.3); background: rgba(96,165,250,0.06); border-left-color: var(--blue); }
+  .block-card.active-block.cat-health { border-color: rgba(34,197,94,0.2); background: rgba(34,197,94,0.06); border-left-color: var(--green); }
+  .block-card.active-block.cat-family { border-color: rgba(245,158,11,0.2); background: rgba(245,158,11,0.06); border-left-color: var(--orange); }
+  .block-card.active-block.cat-faith { border-color: rgba(192,132,252,0.2); background: rgba(192,132,252,0.06); border-left-color: var(--purple); }
+
+  .block-title { font-size: 13px; font-weight: 500; color: var(--text); }
+  .block-detail { font-size: 11px; color: var(--text-tertiary); margin-top: 2px; font-weight: 400; }
+
+  .block-timer {
+    display: inline-flex; align-items: center; gap: 6px;
+    margin-top: 6px; font-size: 11px; font-weight: 600;
+    color: var(--green); letter-spacing: 0.3px;
+  }
+  .timer-dot {
+    width: 5px; height: 5px; border-radius: 50%;
+    background: var(--green); animation: blink 1.4s ease infinite;
+  }
+  @keyframes blink { 0%,100% { opacity: 1; } 50% { opacity: 0.2; } }
+
+  .block-progress {
+    position: absolute; bottom: 0; left: 0; height: 2px;
+    background: var(--green); transition: width 1s linear;
+    border-radius: 0 1px 0 0;
+  }
+
+  /* ===== STATS VIEW ===== */
+  .stat-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .stat-mini {
+    text-align: center; padding: 18px 14px;
+    background: var(--bg-card); border: 1px solid var(--border);
+    border-radius: 16px;
+    backdrop-filter: var(--blur); -webkit-backdrop-filter: var(--blur);
+  }
+  .stat-mini-num { font-size: 28px; font-weight: 300; letter-spacing: -0.5px; }
+  .stat-mini-label {
+    font-size: 9px; color: var(--text-tertiary); font-weight: 500;
+    margin-top: 4px; text-transform: uppercase; letter-spacing: 1.2px;
+  }
+
+  .stat-card {
+    padding: 18px; background: var(--bg-card);
+    border: 1px solid var(--border); border-radius: 16px;
+    margin-bottom: 10px;
+    backdrop-filter: var(--blur); -webkit-backdrop-filter: var(--blur);
+  }
+  .stat-card h3 {
+    font-size: 9px; font-weight: 500; color: var(--text-tertiary);
+    margin-bottom: 14px; text-transform: uppercase; letter-spacing: 1.5px;
+  }
+
+  .week-chart { display: flex; align-items: flex-end; gap: 8px; height: 80px; }
+  .week-bar-col { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 6px; }
+  .week-bar {
+    width: 100%; border-radius: 3px; background: var(--green);
+    min-height: 3px; transition: height 0.4s ease; opacity: 0.4;
+  }
+  .week-bar.today-bar { opacity: 1; }
+  .week-bar-label { font-size: 9px; font-weight: 500; color: var(--text-tertiary); letter-spacing: 0.5px; }
+
+  /* ===== SETTINGS ===== */
+  .setting-group { margin-bottom: 24px; }
+  .setting-group-title {
+    font-size: 9px; font-weight: 500; color: var(--text-tertiary);
+    text-transform: uppercase; letter-spacing: 1.8px;
+    margin-bottom: 8px; padding: 0 2px;
+  }
+
+  .setting-item {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 16px 18px; background: var(--bg-card);
+    border: 1px solid var(--border); border-radius: 14px;
+    margin-bottom: 6px;
+    backdrop-filter: var(--blur); -webkit-backdrop-filter: var(--blur);
+  }
+  .setting-label { font-size: 14px; font-weight: 500; }
+  .setting-desc { font-size: 11px; color: var(--text-tertiary); margin-top: 2px; font-weight: 400; }
+
+  .toggle {
+    width: 44px; height: 26px; border-radius: 13px;
+    background: var(--border); position: relative;
+    cursor: pointer; transition: all 0.25s ease;
+  }
+  .toggle.on { background: var(--green); }
+  .toggle-knob {
+    width: 20px; height: 20px; border-radius: 50%;
+    background: #fff; position: absolute; top: 3px; left: 3px;
+    transition: all 0.25s cubic-bezier(0.16,1,0.3,1);
+    box-shadow: 0 1px 4px rgba(0,0,0,0.2);
+  }
+  .toggle.on .toggle-knob { left: 21px; }
+
+  /* Color picker */
+  .color-picker-row {
+    display: flex; align-items: center; gap: 12px;
+  }
+  .color-circle {
+    width: 32px; height: 32px; border-radius: 50%;
+    border: 2px solid transparent; cursor: pointer;
+    transition: all 0.2s ease;
+  }
+  .color-circle:active { transform: scale(0.9); }
+  .refresh-button {
+    width: 32px; height: 32px; border-radius: 50%;
+    background: var(--bg-elevated); border: 1px solid var(--border);
+    cursor: pointer; font-size: 16px; display: flex; align-items: center; justify-content: center;
+    transition: all 0.2s ease;
+  }
+  .refresh-button:active { transform: scale(0.9) rotate(90deg); }
+
+  /* ===== BOTTOM NAV (frosted glass) ===== */
+  .bottom-nav {
+    position: fixed; bottom: 0; left: 50%; transform: translateX(-50%);
+    width: 100%; max-width: 430px;
+    display: flex; justify-content: space-around; align-items: center;
+    padding: 6px 16px 28px;
+    background: var(--nav-bg);
+    backdrop-filter: var(--blur) saturate(180%);
+    -webkit-backdrop-filter: var(--blur) saturate(180%);
+    border-top: 1px solid var(--nav-border);
+    z-index: 100;
+  }
+  .nav-btn {
+    display: flex; flex-direction: column; align-items: center;
+    gap: 2px; font-size: 9px; font-weight: 500;
+    color: var(--text-tertiary); padding: 6px 14px;
+    border-radius: 10px; transition: all 0.2s ease;
+    letter-spacing: 0.3px;
+  }
+  .nav-btn.active { color: var(--green); }
+  .nav-btn .nav-icon { font-size: 20px; line-height: 1; }
+
+  /* ===== NOTIFICATION BANNER ===== */
+  .notif-banner {
+    position: fixed; top: 16px; left: 50%; transform: translateX(-50%);
+    max-width: 380px; width: calc(100% - 48px);
+    padding: 14px 20px;
+    background: var(--green); color: #000;
+    font-size: 13px; font-weight: 600; letter-spacing: -0.1px;
+    text-align: center; z-index: 200;
+    border-radius: 50px;
+    box-shadow: 0 8px 32px rgba(34,197,94,0.3);
+    animation: slideDown 0.4s cubic-bezier(0.16,1,0.3,1), slideUp 0.3s ease 2.5s forwards;
+  }
+  @keyframes slideDown { from { transform: translateX(-50%) translateY(-120%); opacity: 0; } to { transform: translateX(-50%) translateY(0); opacity: 1; } }
+  @keyframes slideUp { from { transform: translateX(-50%) translateY(0); opacity: 1; } to { transform: translateX(-50%) translateY(-120%); opacity: 0; } }
+
+  /* ===== XP POPUP ===== */
+  .xp-popup {
+    position: fixed; top: 40%; left: 50%; transform: translate(-50%, -50%);
+    font-size: 24px; font-weight: 700; color: var(--green);
+    z-index: 500; pointer-events: none;
+    animation: popUp 0.8s cubic-bezier(0.16,1,0.3,1) forwards;
+    letter-spacing: -0.5px;
+  }
+  @keyframes popUp {
+    0% { opacity: 0; transform: translate(-50%, -40%) scale(0.5); }
+    25% { opacity: 1; transform: translate(-50%, -55%) scale(1.15); }
+    100% { opacity: 0; transform: translate(-50%, -90%) scale(1); }
+  }
+
+  /* ===== MODAL (bottom sheet) ===== */
+  .modal-overlay {
+    position: fixed; inset: 0; background: var(--bg);
+    background: rgba(0,0,0,0.6);
+    backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+    z-index: 300; display: flex; align-items: flex-end; justify-content: center;
+    animation: fadeIn 0.2s ease;
+  }
+  @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+
+  .modal-sheet {
+    width: 100%; max-width: 430px;
+    background: var(--bg-card); backdrop-filter: var(--blur);
+    -webkit-backdrop-filter: var(--blur);
+    border: 1px solid var(--border);
+    border-radius: 24px 24px 0 0;
+    padding: 16px 24px 36px; max-height: 75vh; overflow-y: auto;
+    animation: sheetUp 0.35s cubic-bezier(0.16,1,0.3,1);
+  }
+  @keyframes sheetUp { from { transform: translateY(100%); } to { transform: translateY(0); } }
+
+  .modal-handle {
+    width: 36px; height: 4px; border-radius: 2px;
+    background: var(--border); margin: 0 auto 18px;
+  }
+  .modal-title {
+    font-size: 18px; font-weight: 300; margin-bottom: 18px;
+    letter-spacing: -0.2px; color: var(--text-heading);
+  }
+
+  .modal-input {
+    width: 100%; padding: 13px 16px; border: 1px solid var(--border);
+    border-radius: 12px; background: var(--bg-input); font-size: 14px;
+    font-weight: 400; outline: none; margin-bottom: 10px;
+    transition: border-color 0.2s ease;
+  }
+  .modal-input:focus { border-color: var(--green); }
+
+  .modal-btn-row { display: flex; gap: 8px; margin-top: 16px; }
+  .modal-btn {
+    flex: 1; padding: 13px; border-radius: 50px;
+    font-size: 13px; font-weight: 600; text-align: center;
+    letter-spacing: 0.2px; transition: all 0.2s ease;
+  }
+  .modal-btn:active { transform: scale(0.97); }
+  .modal-btn-primary { background: var(--green); color: #000; }
+  .modal-btn-secondary { background: var(--bg-elevated); border: 1px solid var(--border); }
+
+  .cat-select { display: flex; gap: 6px; margin-bottom: 12px; flex-wrap: wrap; }
+  .cat-option {
+    padding: 7px 14px; border-radius: 50px; font-size: 11px;
+    font-weight: 500; border: 1px solid var(--border);
+    background: transparent; cursor: pointer;
+    transition: all 0.2s; letter-spacing: 0.3px;
+  }
+  .cat-option.sel { border-color: var(--green); color: var(--green); background: var(--green-glow); }
+
+  /* ===== EMPTY STATE ===== */
+  .empty-state { text-align: center; padding: 40px 20px; color: var(--text-tertiary); }
+  .empty-state-icon { font-size: 32px; margin-bottom: 10px; opacity: 0.5; }
+  .empty-state-text { font-size: 12px; font-weight: 400; letter-spacing: 0.3px; }
+
+  /* ===== ADD BLOCK BUTTON ===== */
+  .add-btn {
+    font-size: 10px; font-weight: 600; color: var(--green);
+    letter-spacing: 0.5px; text-transform: uppercase;
+    cursor: pointer; transition: opacity 0.2s;
+  }
+  .add-btn:active { opacity: 0.6; }
+
+  /* ===== TAMAGOTCHI ===== */
+  .tama-card {
+    margin: 0 24px 14px;
+    padding: 18px 20px;
+    background: var(--bg-card); border: 1px solid var(--border);
+    border-radius: 20px;
+    backdrop-filter: var(--blur); -webkit-backdrop-filter: var(--blur);
+    display: flex; align-items: center; gap: 18px;
+    position: relative; overflow: hidden;
+    cursor: pointer; transition: all 0.25s ease;
+  }
+  .tama-card:active { transform: scale(0.98); }
+
+  .tama-creature-wrap {
+    width: 72px; height: 80px; position: relative;
+    flex-shrink: 0; display: flex; align-items: flex-end; justify-content: center;
+    padding-bottom: 2px;
+  }
+
+  .tama-creature {
+    position: relative; width: 60px; height: 60px;
+    transition: all 0.3s ease;
+    display: flex; align-items: center; justify-content: center;
+  }
+
+  .tama-body {
+    width: 100%; height: 100%; border-radius: 50% 50% 46% 46%;
+    background: var(--green); position: absolute; bottom: 0;
+    transition: all 0.3s ease;
+  }
+
+  .tama-eyes {
+    position: absolute; top: 28%; left: 50%;
+    transform: translateX(-50%); display: flex; gap: 12px;
+    z-index: 2;
+  }
+
+  .tama-eye {
+    width: 8px; height: 8px; border-radius: 50%;
+    background: #000; transition: all 0.3s ease;
+  }
+
+  .tama-eye.sleepy { height: 3px; border-radius: 3px; margin-top: 3px; }
+  .tama-eye.happy { border-radius: 3px 3px 50% 50%; height: 4px; margin-top: 2px; }
+
+  /* Mood-based eye variations */
+  .tama-eye.upset { width: 8px; height: 8px; border-radius: 50%; position: relative; }
+  .tama-eye.meh { width: 10px; height: 3px; border-radius: 2px; background: #000; }
+  .tama-eye.sparkle { width: 10px; height: 8px; border-radius: 50%; position: relative; }
+  .tama-eye.sparkle::after { content: ''; position: absolute; width: 2px; height: 2px; background: #fff; border-radius: 50%; top: 1px; right: 1px; box-shadow: -4px 2px 0 rgba(255,255,255,0.6); }
+
+  /* Eyebrows for upset mood */
+  .tama-brow {
+    position: absolute; height: 1.5px; background: #000; border-radius: 1px;
+    width: 8px; top: -6px;
+  }
+  .tama-brow-left { left: 0; transform: rotate(-20deg); transform-origin: right center; }
+  .tama-brow-right { right: 0; transform: rotate(20deg); transform-origin: left center; }
+
+  .tama-mouth {
+    position: absolute; top: 52%; left: 50%;
+    transform: translateX(-50%); z-index: 2;
+    transition: all 0.3s ease;
+  }
+
+  .tama-mouth-neutral { width: 6px; height: 3px; border-radius: 0 0 50% 50%; background: #000; }
+  .tama-mouth-happy { width: 12px; height: 6px; border-radius: 0 0 50% 50%; background: #000; }
+  .tama-mouth-ecstatic { width: 14px; height: 9px; border-radius: 0 0 50% 50%; background: #000; }
+  .tama-mouth-sleepy { width: 8px; height: 4px; border-radius: 50%; border: 1.5px solid #000; background: transparent; }
+
+  /* Mood-based mouth variations */
+  .tama-mouth-frown { width: 8px; height: 3px; border: 1.5px solid #000; border-radius: 50%; border-top: none; background: transparent; }
+  .tama-mouth-flat { width: 8px; height: 1.5px; background: #000; border-radius: 1px; }
+  .tama-mouth-small-curve { width: 6px; height: 2px; border-radius: 0 0 50% 50%; background: #000; }
+  .tama-mouth-big-smile { width: 16px; height: 10px; border-radius: 0 0 50% 50%; background: #000; }
+
+  .tama-cheeks {
+    position: absolute; top: 46%; left: 50%;
+    transform: translateX(-50%); display: flex; gap: 28px;
+    z-index: 1; opacity: 0; transition: opacity 0.3s ease;
+  }
+  .tama-cheeks.visible { opacity: 1; }
+
+  .tama-cheek {
+    width: 8px; height: 5px; border-radius: 50%;
+    background: rgba(255,150,150,0.35);
+  }
+
+  /* Hat container */
+  .tama-hat {
+    position: absolute; top: -10px; left: 50%;
+    transform: translateX(-50%);
+    z-index: 10;
+    transition: all 0.3s ease;
+    pointer-events: none;
+  }
+  .tama-hat svg {
+    width: 38px; height: auto;
+    display: block;
+  }
+
+  /* Bounce animation */
+  .tama-bounce { animation: tamaBounce 0.6s ease; }
+  @keyframes tamaBounce {
+    0% { transform: translateY(0); }
+    30% { transform: translateY(-10px); }
+    50% { transform: translateY(-12px) scale(1.05, 0.95); }
+    70% { transform: translateY(-4px); }
+    100% { transform: translateY(0); }
+  }
+
+  .tama-wiggle { animation: tamaWiggle 0.5s ease; }
+  @keyframes tamaWiggle {
+    0% { transform: rotate(0deg); }
+    25% { transform: rotate(-6deg); }
+    50% { transform: rotate(6deg); }
+    75% { transform: rotate(-3deg); }
+    100% { transform: rotate(0deg); }
+  }
+
+  .tama-party { animation: tamaParty 1s ease; }
+  @keyframes tamaParty {
+    0% { transform: translateY(0) rotate(0deg); }
+    20% { transform: translateY(-14px) rotate(-8deg); }
+    40% { transform: translateY(-6px) rotate(8deg); }
+    60% { transform: translateY(-10px) rotate(-4deg); }
+    80% { transform: translateY(-3px) rotate(2deg); }
+    100% { transform: translateY(0) rotate(0deg); }
+  }
+
+  /* Hearts burst */
+  .tama-hearts {
+    position: absolute; top: 0; left: 50%;
+    transform: translateX(-50%); pointer-events: none; z-index: 10;
+  }
+  .tama-heart {
+    position: absolute; font-size: 14px;
+    animation: heartFloat 1s ease forwards;
+    opacity: 0;
+  }
+  .tama-heart:nth-child(1) { left: -10px; animation-delay: 0s; }
+  .tama-heart:nth-child(2) { left: 5px; animation-delay: 0.15s; }
+  .tama-heart:nth-child(3) { left: 20px; animation-delay: 0.3s; }
+  @keyframes heartFloat {
+    0% { opacity: 0; transform: translateY(0) scale(0.5); }
+    30% { opacity: 1; transform: translateY(-14px) scale(1); }
+    100% { opacity: 0; transform: translateY(-36px) scale(0.6); }
+  }
+
+  .tama-info { flex: 1; }
+  .tama-name { font-size: 14px; font-weight: 600; letter-spacing: -0.1px; margin-bottom: 2px; cursor: pointer; }
+  .tama-status { font-size: 11px; color: var(--text-secondary); font-weight: 400; line-height: 1.4; }
+  .tama-hat-label {
+    display: inline-block; font-size: 9px; font-weight: 600;
+    color: var(--green); background: var(--green-glow);
+    padding: 2px 8px; border-radius: 50px; margin-top: 6px;
+    letter-spacing: 0.5px; text-transform: uppercase;
+  }
+
+  /* Hat picker modal */
+  .hat-grid {
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px;
+    margin-top: 12px;
+  }
+  .hat-option {
+    display: flex; flex-direction: column; align-items: center;
+    gap: 6px; padding: 14px 8px; border-radius: 14px;
+    background: var(--bg-elevated); border: 1.5px solid var(--border);
+    cursor: pointer; transition: all 0.2s ease;
+  }
+  .hat-option.active { border-color: var(--green); background: var(--green-glow); }
+  .hat-option.locked { opacity: 0.3; cursor: default; }
+  .hat-option-icon { font-size: 24px; }
+  .hat-option-name { font-size: 9px; font-weight: 600; color: var(--text-secondary); text-transform: uppercase; letter-spacing: 0.5px; text-align: center; }
+  .hat-option-req { font-size: 8px; color: var(--text-tertiary); text-align: center; font-weight: 400; }
+
+  /* Idle behavior animations */
+  .tama-look-left .tama-eyes { transform: translateX(-54%); transition: transform 0.3s ease; }
+  .tama-look-right .tama-eyes { transform: translateX(-46%); transition: transform 0.3s ease; }
+
+  /* Think bubble */
+  .tama-think-bubble {
+    position: absolute; top: -20px; right: -10px;
+    background: var(--bg-card); border: 1px solid var(--border);
+    border-radius: 10px; padding: 4px 8px;
+    font-size: 10px; color: var(--text-tertiary); font-weight: 600;
+    animation: fadeInOut 2s ease forwards;
+    letter-spacing: 2px; z-index: 10;
+  }
+  .tama-think-bubble::after {
+    content: ''; position: absolute; bottom: -4px; left: 10px;
+    width: 6px; height: 6px; background: var(--bg-card);
+    border-right: 1px solid var(--border); border-bottom: 1px solid var(--border);
+    transform: rotate(45deg);
+  }
+  @keyframes fadeInOut {
+    0% { opacity: 0; }
+    15% { opacity: 1; }
+    85% { opacity: 1; }
+    100% { opacity: 0; }
+  }
+
+  /* Fidget animation */
+  @keyframes tamaFidget {
+    0%, 100% { transform: rotate(0deg) translateY(-2px); }
+    10% { transform: rotate(-3deg) translateY(-3px); }
+    20% { transform: rotate(3deg) translateY(-1px); }
+    30% { transform: rotate(-2deg) translateY(-3px); }
+    40% { transform: rotate(2deg) translateY(-2px); }
+    50% { transform: rotate(-3deg) translateY(-1px); }
+    60% { transform: rotate(2deg) translateY(-3px); }
+    70% { transform: rotate(-1deg) translateY(-2px); }
+    80% { transform: rotate(3deg) translateY(-1px); }
+    90% { transform: rotate(-2deg) translateY(-3px); }
+  }
+  .tama-fidgeting .tama-creature { animation: tamaFidget 0.8s ease infinite; }
+
+  /* Yawn animation */
+  @keyframes tamaYawn {
+    0%, 100% { transform: scaleY(1); }
+    30% { transform: scaleY(1.08) translateY(-2px); }
+    50% { transform: scaleY(1.1) translateY(-3px); }
+    70% { transform: scaleY(1.05) translateY(-1px); }
+  }
+  .tama-yawning .tama-creature { animation: tamaYawn 2s ease; }
+  .tama-yawning .tama-eye { height: 2px !important; border-radius: 2px; margin-top: 4px; }
+  .tama-yawning .tama-mouth > div {
+    width: 10px !important; height: 10px !important;
+    border-radius: 50% !important; background: #000 !important; border: none !important;
+  }
+
+  /* Laugh animation (quick bounce + ecstatic face) */
+  @keyframes tamaLaugh {
+    0% { transform: translateY(-3px) scale(1); }
+    25% { transform: translateY(-8px) scale(1.05); }
+    50% { transform: translateY(-3px) scale(1); }
+    75% { transform: translateY(-6px) scale(1.03); }
+    100% { transform: translateY(-3px) scale(1); }
+  }
+  .tama-laughing .tama-creature { animation: tamaLaugh 1s ease; }
+
+  /* === Hat-specific idle animations === */
+
+  /* Propeller: spins and lifts off the head briefly */
+  @keyframes hatPropellerSpin {
+    0% { transform: translateX(-50%) translateY(0) rotate(0deg); }
+    20% { transform: translateX(-50%) translateY(-10px) rotate(360deg); }
+    40% { transform: translateX(-50%) translateY(-18px) rotate(720deg); }
+    60% { transform: translateX(-50%) translateY(-14px) rotate(1080deg); }
+    80% { transform: translateX(-50%) translateY(-4px) rotate(1200deg); }
+    100% { transform: translateX(-50%) translateY(0) rotate(1260deg); }
+  }
+  .tama-hat-idle-propeller .tama-hat {
+    animation: hatPropellerSpin 2s cubic-bezier(0.16,1,0.3,1);
+  }
+
+  /* Top hat: monocle appears (small circle floats out from the side) */
+  .tama-hat-idle-tophat .tama-hat::after {
+    content: '';
+    position: absolute; bottom: -8px; right: -14px;
+    width: 10px; height: 10px; border-radius: 50%;
+    border: 1.5px solid var(--green); background: transparent;
+    animation: monocleAppear 2.5s cubic-bezier(0.16,1,0.3,1) forwards;
+    box-shadow: 8px 6px 0 -6px var(--green);
+  }
+  @keyframes monocleAppear {
+    0% { opacity: 0; transform: translateX(6px) translateY(4px); }
+    15% { opacity: 1; transform: translateX(0) translateY(0); }
+    80% { opacity: 1; transform: translateX(0) translateY(0); }
+    100% { opacity: 0; transform: translateX(6px) translateY(4px); }
+  }
+
+  /* Crown: glows/shimmers */
+  @keyframes hatCrownShimmer {
+    0%, 100% { filter: brightness(1) drop-shadow(0 0 0 transparent); }
+    30% { filter: brightness(1.4) drop-shadow(0 0 6px var(--green-glow-strong)); }
+    60% { filter: brightness(1.2) drop-shadow(0 0 3px var(--green-glow)); }
+  }
+  .tama-hat-idle-crown .tama-hat {
+    animation: hatCrownShimmer 2s ease;
+  }
+
+  /* Party hat: confetti burst (small dots shoot out) */
+  .tama-hat-idle-party .tama-hat::before,
+  .tama-hat-idle-party .tama-hat::after {
+    content: ''; position: absolute; width: 4px; height: 4px;
+    border-radius: 50%; background: var(--green);
+    top: -2px; left: 50%;
+  }
+  .tama-hat-idle-party .tama-hat::before {
+    animation: confettiBurst1 1.5s cubic-bezier(0.16,1,0.3,1) forwards;
+  }
+  .tama-hat-idle-party .tama-hat::after {
+    animation: confettiBurst2 1.5s cubic-bezier(0.16,1,0.3,1) forwards;
+    background: var(--green-soft, var(--green));
+  }
+  @keyframes confettiBurst1 {
+    0% { opacity: 1; transform: translate(0, 0) scale(1); }
+    50% { opacity: 1; transform: translate(-14px, -18px) scale(0.8) rotate(90deg); }
+    100% { opacity: 0; transform: translate(-18px, 8px) scale(0.3) rotate(180deg); }
+  }
+  @keyframes confettiBurst2 {
+    0% { opacity: 1; transform: translate(0, 0) scale(1); }
+    50% { opacity: 1; transform: translate(12px, -22px) scale(0.7) rotate(-60deg); }
+    100% { opacity: 0; transform: translate(16px, 6px) scale(0.3) rotate(-120deg); }
+  }
+
+  /* Cowboy: tips the hat (tilts and lifts) */
+  @keyframes hatCowboyTip {
+    0% { transform: translateX(-50%) rotate(0deg); }
+    30% { transform: translateX(-40%) translateY(-6px) rotate(-15deg); }
+    60% { transform: translateX(-40%) translateY(-6px) rotate(-15deg); }
+    100% { transform: translateX(-50%) rotate(0deg); }
+  }
+  .tama-hat-idle-cowboy .tama-hat {
+    animation: hatCowboyTip 2s cubic-bezier(0.16,1,0.3,1);
+  }
+
+  /* Chef: kiss fingers gesture (a small chef's kiss sparkle) */
+  .tama-hat-idle-chef .tama-hat::after {
+    content: '';
+    position: absolute; bottom: -6px; right: -12px;
+    width: 8px; height: 8px;
+    background: var(--green); border-radius: 50%;
+    animation: chefKiss 2s cubic-bezier(0.16,1,0.3,1) forwards;
+  }
+  @keyframes chefKiss {
+    0% { opacity: 0; transform: scale(0); }
+    20% { opacity: 1; transform: scale(1); }
+    40% { opacity: 1; transform: scale(1.2) translate(-4px, -8px); }
+    60% { opacity: 0.6; transform: scale(0.8) translate(-8px, -16px); }
+    100% { opacity: 0; transform: scale(0.3) translate(-12px, -22px); }
+  }
+
+  /* Wizard: star/sparkle orbits around the hat tip */
+  .tama-hat-idle-wizard .tama-hat::after {
+    content: '';
+    position: absolute; top: 0; left: 50%;
+    width: 6px; height: 6px;
+    background: var(--green-soft, var(--green)); border-radius: 50%;
+    animation: wizardOrbit 2.5s ease forwards;
+    box-shadow: 0 0 4px var(--green);
+  }
+  @keyframes wizardOrbit {
+    0% { opacity: 0; transform: translate(-50%, 0) rotate(0deg) translateX(0); }
+    10% { opacity: 1; }
+    80% { opacity: 1; transform: translate(-50%, 0) rotate(720deg) translateX(14px); }
+    100% { opacity: 0; transform: translate(-50%, 0) rotate(900deg) translateX(14px); }
+  }
+
+  /* Angel: halo floats up and back down */
+  @keyframes hatHaloFloat {
+    0% { transform: translateX(-50%) translateY(0); }
+    30% { transform: translateX(-50%) translateY(-12px); }
+    70% { transform: translateX(-50%) translateY(-12px); }
+    100% { transform: translateX(-50%) translateY(0); }
+  }
+  .tama-hat-idle-angel .tama-hat {
+    animation: hatHaloFloat 2.5s cubic-bezier(0.16,1,0.3,1);
+  }
+
+  /* Tama idle breathing bob */
+  @keyframes tamaIdleBob {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-3px); }
+  }
+  .tama-idle { animation: tamaIdleBob 2.5s ease-in-out infinite; }
+
+  /* Tama blink */
+  @keyframes tamaBlink {
+    0%, 92%, 100% { transform: scaleY(1); }
+    95% { transform: scaleY(0.1); }
+  }
+
+  /* Energy-driven body shape + animation (subtle range) */
+  /* Energy 0-1: slightly squished */
+  .tama-energy-0 .tama-creature,
+  .tama-energy-1 .tama-creature {
+    width: 64px; height: 50px;
+  }
+  .tama-energy-1 .tama-creature { animation-duration: 5s; }
+
+  /* Energy 2: just below normal */
+  .tama-energy-2 .tama-creature {
+    width: 62px; height: 54px;
+  }
+  .tama-energy-2 .tama-creature { animation-duration: 3.8s; }
+
+  /* Energy 3: normal round blob (default) */
+  .tama-energy-3 .tama-creature {
+    width: 60px; height: 58px;
+  }
+  .tama-energy-3 .tama-creature { animation-duration: 2.5s; }
+
+  /* Energy 4: slightly taller */
+  .tama-energy-4 .tama-creature {
+    width: 58px; height: 62px;
+  }
+  .tama-energy-4 .tama-body { border-radius: 48% 48% 44% 44%; }
+  .tama-energy-4 .tama-creature { animation-duration: 1.8s; }
+
+  /* Energy 5: tallest, standing up a bit */
+  .tama-energy-5 .tama-creature {
+    width: 56px; height: 66px;
+  }
+  .tama-energy-5 .tama-body { border-radius: 46% 46% 42% 42%; }
+  .tama-energy-5 .tama-creature { animation-duration: 1.4s; }
+
+  /* High energy side-to-side wiggle */
+  @keyframes tamaEnergySway {
+    0%, 100% { transform: translateY(-3px) rotate(0deg); }
+    25% { transform: translateY(-2px) rotate(-4deg); }
+    75% { transform: translateY(-2px) rotate(4deg); }
+  }
+  .tama-energy-4 .tama-creature.tama-idle { animation-name: tamaEnergySway; }
+  .tama-energy-5 .tama-creature.tama-idle { animation-name: tamaEnergySway; animation-duration: 1.2s; }
+
+  /* Increased wiggle for high energy */
+  @keyframes tamaIdleWiggleHigh {
+    0%, 100% { transform: translateY(-3px) rotate(0deg); }
+    25% { transform: translateY(-3px) rotate(-3deg); }
+    75% { transform: translateY(-3px) rotate(3deg); }
+  }
+  .tama-blinking .tama-eye { animation: tamaBlink 4s ease-in-out infinite; }
+
+  /* Occasional idle wiggle */
+  @keyframes tamaIdleWiggle {
+    0%, 100% { transform: translateY(-3px) rotate(0deg); }
+    25% { transform: translateY(-3px) rotate(-2deg); }
+    75% { transform: translateY(-3px) rotate(2deg); }
+  }
+
+  /* Munching animation - smooth chewing cycle */
+  @keyframes tamaMunch {
+    0% { transform: scaleY(1) scaleX(1); }
+    15% { transform: scaleY(0.7) scaleX(1.1); }
+    30% { transform: scaleY(1.05) scaleX(0.97); }
+    45% { transform: scaleY(0.75) scaleX(1.08); }
+    60% { transform: scaleY(1.02) scaleX(0.98); }
+    75% { transform: scaleY(0.85) scaleX(1.04); }
+    90% { transform: scaleY(0.98) scaleX(1.01); }
+    100% { transform: scaleY(1) scaleX(1); }
+  }
+  .tama-munching .tama-mouth > div {
+    animation: tamaMunch 0.6s cubic-bezier(0.16,1,0.3,1);
+    animation-iteration-count: 2;
+    animation-fill-mode: forwards;
+  }
+  /* Gentle body squish while munching */
+  @keyframes tamaMunchBody {
+    0% { transform: scaleY(1) scaleX(1); }
+    20% { transform: scaleY(0.95) scaleX(1.04); }
+    40% { transform: scaleY(1.02) scaleX(0.98); }
+    60% { transform: scaleY(0.97) scaleX(1.02); }
+    80% { transform: scaleY(1.01) scaleX(0.99); }
+    100% { transform: scaleY(1) scaleX(1); }
+  }
+  .tama-munching .tama-creature {
+    animation: tamaMunchBody 0.6s cubic-bezier(0.16,1,0.3,1);
+    animation-iteration-count: 2;
+    animation-fill-mode: forwards;
+  }
+
+  /* Food items row */
+  .tama-food-row {
+    display: flex; gap: 6px; margin-top: 10px;
+    justify-content: center;
+  }
+  .tama-food-btn {
+    width: 36px; height: 36px; border-radius: 50%;
+    background: var(--bg-elevated); border: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 18px; cursor: pointer; transition: all 0.2s ease;
+    position: relative;
+  }
+  .tama-food-btn:active { transform: scale(0.85); }
+
+  /* Flying food projectile (fixed position, animated) */
+  .tama-flying-food {
+    position: fixed; z-index: 999; pointer-events: none;
+    animation: foodFlyToMouth 0.45s cubic-bezier(0.3, 0, 0.2, 1) forwards;
+  }
+  @keyframes foodFlyToMouth {
+    0% { transform: translate(0, 0) scale(1); opacity: 1; }
+    40% { transform: translate(calc(var(--fly-dx) * 0.5), calc(var(--fly-dy) * 0.5 - 20px)) scale(0.8); opacity: 0.9; }
+    100% { transform: translate(var(--fly-dx), var(--fly-dy)) scale(0.2); opacity: 0; }
+  }
+
+  /* Refusal: head shake + squint */
+  @keyframes tamaRefuseShake {
+    0%, 100% { transform: rotate(0deg); }
+    15% { transform: rotate(8deg); }
+    30% { transform: rotate(-8deg); }
+    45% { transform: rotate(6deg); }
+    60% { transform: rotate(-6deg); }
+    75% { transform: rotate(3deg); }
+    90% { transform: rotate(-2deg); }
+  }
+  .tama-refusing .tama-creature {
+    animation: tamaRefuseShake 0.8s ease !important;
+  }
+  .tama-refusing .tama-eye {
+    height: 2px !important; border-radius: 2px !important;
+    margin-top: 3px;
+    transition: all 0.15s ease;
+  }
+  .tama-refusing .tama-mouth > div {
+    width: 4px !important; height: 4px !important;
+    border-radius: 50% !important;
+    border: 1.5px solid #000 !important;
+    background: transparent !important;
+  }
+
+  /* Tama name editing */
+  .tama-name-input {
+    background: transparent; border: none; border-bottom: 1.5px solid var(--green);
+    font-size: 14px; font-weight: 600; color: var(--text);
+    outline: none; width: 100px; letter-spacing: -0.1px;
+    padding: 0 0 2px;
+  }
+
+  /* Page transitions */
+  .page-enter { animation: pageIn 0.3s cubic-bezier(0.16,1,0.3,1); }
+  @keyframes pageIn {
+    from { opacity: 0; transform: translateY(8px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  /* Jobs view styles */
+  .job-filters {
+    display: flex; gap: 6px; margin: 0 24px 14px;
+    overflow-x: auto; padding-bottom: 4px;
+    -webkit-overflow-scrolling: touch;
+  }
+  .job-filters::-webkit-scrollbar { display: none; }
+  .job-filter-btn {
+    padding: 7px 16px; border-radius: 50px; font-size: 11px;
+    font-weight: 500; border: 1px solid var(--border);
+    background: transparent; color: var(--text-secondary);
+    white-space: nowrap; transition: all 0.2s; letter-spacing: 0.3px;
+  }
+  .job-filter-btn.active {
+    border-color: var(--green); color: var(--green); background: var(--green-glow);
+  }
+
+  .job-card {
+    margin: 0 24px 10px; padding: 18px;
+    background: var(--bg-card); border: 1px solid var(--border);
+    border-radius: 16px;
+    backdrop-filter: var(--blur); -webkit-backdrop-filter: var(--blur);
+    transition: all 0.25s ease; cursor: pointer;
+  }
+  .job-card:active { transform: scale(0.98); }
+
+  .job-card-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+  .job-company {
+    font-size: 10px; font-weight: 500; color: var(--green);
+    text-transform: uppercase; letter-spacing: 1px; margin-bottom: 4px;
+  }
+  .job-title { font-size: 15px; font-weight: 500; color: var(--text); letter-spacing: -0.1px; }
+  .job-meta {
+    display: flex; gap: 8px; margin-top: 6px; flex-wrap: wrap;
+  }
+  .job-meta-tag {
+    font-size: 9px; font-weight: 500; padding: 3px 8px;
+    border-radius: 50px; background: var(--tag-bg);
+    color: var(--text-tertiary); letter-spacing: 0.3px;
+  }
+
+  .job-fit {
+    width: 42px; height: 42px; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 14px; font-weight: 700; flex-shrink: 0;
+    border: 2px solid;
+  }
+  .job-fit.high { border-color: var(--green); color: var(--green); background: var(--green-glow); }
+  .job-fit.mid { border-color: var(--orange); color: var(--orange); background: rgba(245,158,11,0.1); }
+  .job-fit.low { border-color: var(--text-tertiary); color: var(--text-tertiary); }
+
+  .job-status-badge {
+    display: inline-block; font-size: 9px; font-weight: 600;
+    padding: 3px 10px; border-radius: 50px; margin-top: 8px;
+    letter-spacing: 0.5px; text-transform: uppercase;
+  }
+  .job-status-new { background: rgba(96,165,250,0.12); color: var(--blue); }
+  .job-status-reviewing { background: rgba(245,158,11,0.12); color: var(--orange); }
+  .job-status-applied { background: var(--green-glow); color: var(--green); }
+  .job-status-rejected { background: rgba(239,68,68,0.12); color: var(--red); }
+
+  /* Job detail modal */
+  .job-detail-section { margin-bottom: 16px; }
+  .job-detail-label {
+    font-size: 9px; font-weight: 500; color: var(--text-tertiary);
+    text-transform: uppercase; letter-spacing: 1.5px; margin-bottom: 8px;
+  }
+  .job-detail-text { font-size: 13px; color: var(--text-secondary); font-weight: 400; line-height: 1.6; }
+  .job-changes-list { list-style: none; padding: 0; }
+  .job-changes-list li {
+    font-size: 12px; color: var(--text-secondary); font-weight: 400;
+    padding: 6px 0; border-bottom: 1px solid var(--border-subtle);
+    line-height: 1.5;
+  }
+  .job-changes-list li::before { content: '→ '; color: var(--green); font-weight: 600; }
+
+  .job-apply-btn {
+    width: 100%; padding: 15px; border-radius: 50px;
+    background: var(--green); color: #000; font-size: 14px;
+    font-weight: 600; letter-spacing: 0.2px; text-align: center;
+    transition: all 0.2s ease; margin-top: 8px;
+  }
+  .job-apply-btn:active { transform: scale(0.97); }
+
+  .job-count-bar {
+    margin: 0 24px 14px;
+    display: flex; gap: 8px;
+  }
+  .job-count-item {
+    flex: 1; text-align: center; padding: 12px 8px;
+    background: var(--bg-card); border: 1px solid var(--border);
+    border-radius: 12px;
+  }
+  .job-count-num { font-size: 20px; font-weight: 300; }
+  .job-count-label { font-size: 8px; color: var(--text-tertiary); text-transform: uppercase; letter-spacing: 1px; margin-top: 2px; font-weight: 500; }
+</style>
+</head>
+<body>
+<div id="root"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.9/babel.min.js"></script>
+
+<script type="text/babel">
+const { useState, useEffect, useRef, useCallback } = React;
+
+// ===== HELPERS =====
+const LS = {
+  get: (k, d) => { try { const v = localStorage.getItem('sb_'+k); return v ? JSON.parse(v) : d; } catch { return d; } },
+  set: (k, v) => { try { localStorage.setItem('sb_'+k, JSON.stringify(v)); } catch {} }
+};
+
+const todayKey = () => new Date().toISOString().split('T')[0];
+const dayNames = ['S','M','T','W','T','F','S'];
+const now = () => new Date();
+
+function getGreeting() {
+  const h = now().getHours();
+  if (h < 12) return 'Good morning';
+  if (h < 17) return 'Good afternoon';
+  return 'Good evening';
+}
+
+function formatDate() {
+  return now().toLocaleDateString('en-AU', { weekday: 'long', day: 'numeric', month: 'long' });
+}
+
+function formatTime(h, m) {
+  const ampm = h >= 12 ? 'pm' : 'am';
+  const hr = h > 12 ? h - 12 : (h === 0 ? 12 : h);
+  return `${hr}:${String(m).padStart(2,'0')}${ampm}`;
+}
+
+function minutesToStr(mins) {
+  if (mins < 0) return 'overdue';
+  const h = Math.floor(mins / 60);
+  const m = mins % 60;
+  if (h > 0) return `${h}h ${m}m remaining`;
+  return `${m}m remaining`;
+}
+
+// ===== DEFAULT DATA =====
+const DEFAULT_MUST_HAVES = [
+  { id: 'meds-am', label: 'Morning meds', sub: 'Elvanse 50mg + 5mg dex', tag: 'health', tagLabel: 'Health', reminderH: 8, reminderM: 0 },
+  { id: 'job-app', label: 'Apply for 1 job', sub: 'At least one application submitted', tag: 'focus', tagLabel: 'Focus', reminderH: 9, reminderM: 30 },
+  { id: 'exercise', label: 'Get moving', sub: 'Gym, soccer, or a walk', tag: 'health', tagLabel: 'Health', reminderH: 16, reminderM: 0 },
+  { id: 'quiet', label: 'Quiet time', sub: 'Devotional, prayer, stillness', tag: 'faith', tagLabel: 'Faith', reminderH: 9, reminderM: 0 },
+  { id: 'family', label: 'Kai + Jas time', sub: 'Be there. Phone away.', tag: 'family', tagLabel: 'Family', reminderH: 17, reminderM: 30 },
+  { id: 'meds-pm', label: 'Afternoon meds', sub: '5mg dex top-up', tag: 'urgent', tagLabel: 'by 3:30pm', reminderH: 15, reminderM: 25 },
+];
+
+const DEFAULT_BLOCKS = [
+  { id: 'b1', startH: 8, startM: 0, endH: 9, endM: 0, title: 'Morning routine', detail: 'Meds, brekkie, sunlight', cat: 'health' },
+  { id: 'b2', startH: 9, startM: 0, endH: 9, endM: 30, title: 'Quiet time', detail: 'Devotional + prayer', cat: 'faith' },
+  { id: 'b3', startH: 9, startM: 30, endH: 11, endM: 30, title: 'Job applications', detail: 'Deep work - meds are kicking in', cat: 'focus' },
+  { id: 'b4', startH: 11, startM: 30, endH: 12, endM: 30, title: 'Brain dump tasks', detail: 'Chip away at the list', cat: 'free' },
+  { id: 'b5', startH: 12, startM: 30, endH: 14, endM: 0, title: 'Lunch + walk', detail: 'Refuel and reset', cat: 'health' },
+  { id: 'b6', startH: 14, startM: 0, endH: 15, endM: 30, title: 'Lighter tasks', detail: 'Post-lunch dip, keep it easy', cat: 'focus' },
+  { id: 'b7', startH: 15, startM: 30, endH: 16, endM: 0, title: 'Meds + reset', detail: 'Dex top-up, deep breaths', cat: 'health' },
+  { id: 'b8', startH: 16, startM: 0, endH: 17, endM: 30, title: 'Exercise', detail: 'Gym or kick the ball', cat: 'health' },
+  { id: 'b9', startH: 17, startM: 30, endH: 19, endM: 0, title: 'Kai + Jas time', detail: 'Present. Phone away.', cat: 'family' },
+];
+
+const XP_PER_DIFFICULTY = { easy: 10, medium: 25, hard: 50 };
+const MUST_HAVE_XP = 30;
+const LEVELS = [0, 100, 300, 600, 1000, 1500, 2200, 3000, 4000, 5500];
+function getLevel(xp) {
+  let lvl = 1;
+  for (let i = 1; i < LEVELS.length; i++) { if (xp >= LEVELS[i]) lvl = i + 1; else break; }
+  const curr = LEVELS[lvl - 1] || 0;
+  const next = LEVELS[lvl] || LEVELS[LEVELS.length - 1] + 1000;
+  return { level: lvl, progress: (xp - curr) / (next - curr), xpInLevel: xp - curr, xpNeeded: next - curr };
+}
+
+// ===== TAMAGOTCHI HATS =====
+function generateAccentPalette(hue) {
+  const h = hue % 360;
+  return {
+    hue: h,
+    primary: `hsl(${h}, 70%, 38%)`,
+    soft: `hsl(${h}, 58%, 63%)`,
+    deep: `hsl(${h}, 65%, 20%)`,
+    glow: `hsla(${h}, 70%, 38%, 0.15)`,
+    glowStrong: `hsla(${h}, 70%, 38%, 0.25)`,
+  };
+}
+
+function generateThreeOptions(seed) {
+  const base = (seed * 137 + 174) % 360;
+  return [
+    174, // always include default teal
+    (base + 120) % 360,
+    (base + 240) % 360,
+  ];
+}
+
+const HATS = [
+  { id: 'none', name: 'No hat', req: 'Default', check: () => true },
+  { id: 'propeller', name: 'Propeller', req: 'First task done', check: (s) => s.totalTasksDone >= 1 },
+  { id: 'party', name: 'Party hat', req: '3-day streak', check: (s) => s.streak >= 3 },
+  { id: 'crown', name: 'Crown', req: '7-day streak', check: (s) => s.streak >= 7 },
+  { id: 'tophat', name: 'Top hat', req: 'Level 3', check: (s) => s.level >= 3 },
+  { id: 'cowboy', name: 'Cowboy', req: 'Level 5', check: (s) => s.level >= 5 },
+  { id: 'chef', name: 'Chef', req: '10 tasks in a day', check: (s) => s.todayDone >= 10 },
+  { id: 'wizard', name: 'Wizard', req: 'Level 7', check: (s) => s.level >= 7 },
+  { id: 'angel', name: 'Halo', req: '14-day streak', check: (s) => s.streak >= 14 },
+];
+
+const JOB_LISTINGS = [
+  { id: 'j1', company: 'Hack The Box', title: 'Customer Success Manager DACH', location: 'Remote (Germany)', type: 'csm', fit: 8, url: 'https://to.indeed.com/aawc2df2xgv2', status: 'new',
+    why: 'You co-founded Doinstruct, a training platform, so gamified learning products are in your DNA. HTB is a cybersecurity upskilling SaaS used by enterprises -- your ability to drive user adoption and onboarding maps perfectly. The role uses HubSpot and Tableau, and your CRM/Power BI skills transfer. English-first job description with DACH enterprise focus. Gap: no cybersecurity domain knowledge, but your training-platform instincts and EdTech background compensate.',
+    changes: ['Lead with Doinstruct co-founder experience building a training platform', 'Highlight CRM tools (Dynamics 365, HubSpot-adjacent) and Power BI/Tableau data skills', 'Emphasize user onboarding, adoption, and engagement from EdTech background', 'Position native English as advantage for this international, remote-first team'] },
+  { id: 'j2', company: 'Ashby', title: 'Account Executive, Startups EMEA', location: 'Berlin', type: 'ae', fit: 7, url: 'https://to.indeed.com/aabxvlqds4qg', status: 'new',
+    why: 'Ashby is a Series D HR-tech SaaS growing 100%+ YoY with strong EMEA logos. The AE Startups role manages inbound leads and builds outbound pipeline for 1-100 employee companies -- your Doinstruct startup experience means you speak their language. The role needs 2+ years full-cycle sales experience; your La Trobe account management and Doinstruct sales work qualify. German is a bonus, not required, so your native English is the primary asset here. Comp is strong at 78-127k EUR.',
+    changes: ['Emphasize Doinstruct full-cycle sales experience (prospecting through close)', 'Highlight La Trobe account management across 7 countries as enterprise sales proof', 'Position startup founder perspective as unique advantage selling to startups', 'Note CRM proficiency (Dynamics 365) and organized, detail-oriented approach'] },
+  { id: 'j3', company: '360Learning', title: 'Customer Success Manager', location: 'Berlin / Remote (DE)', type: 'csm', fit: 7, url: 'https://to.indeed.com/aa28h6brbzpl', status: 'new',
+    why: 'EdTech is your wheelhouse -- you co-founded Doinstruct, a collaborative training platform, and 360Learning is a collaborative learning SaaS. Your firsthand experience building and selling an EdTech product is rare and valuable. The role involves onboarding, driving adoption, and reducing churn, all of which you did at Doinstruct. Major gap: they require "native German" and fluent English, so your German level needs to be strong enough to manage DACH enterprise clients. Worth applying if your German is conversational-plus.',
+    changes: ['Lead with Doinstruct co-founder story in collaborative learning/EdTech', 'Highlight customer onboarding and adoption driving experience', 'Emphasize L&R DACH market exposure for regional credibility', 'Be upfront about German level and position willingness to improve'] },
+  { id: 'j4', company: 'Watershed', title: 'Strategic Customer Success Manager', location: 'Berlin (4 days/week)', type: 'csm', fit: 7, url: 'https://to.indeed.com/aafcddrnk7bl', status: 'new',
+    why: 'Watershed is a well-funded enterprise sustainability SaaS (clients include Airbnb, FedEx, Visa). Your La Trobe strategic account management across 7 countries and $320k budget shows you can handle FTSE/DAX-level relationships. Power BI and data-driven approach align with their analytics-heavy platform. They are building a founding Berlin CS team, so your startup mentality from Doinstruct is a plus. Gap: requires both English and German fluency, and sustainability is a new sector for you.',
+    changes: ['Lead with La Trobe strategic account management ($320k budget, 25 agents, 7 countries)', 'Highlight Power BI expertise and data-driven approach to customer success', 'Emphasize Doinstruct startup mindset for founding-team energy', 'Acknowledge sustainability sector is new but stress rapid learning ability'] },
+  { id: 'j5', company: 'Luminovo', title: 'Business Development Rep, B2B SaaS', location: 'Remote (Berlin)', type: 'ae', fit: 7, url: 'https://to.indeed.com/aam4zl9vhcxl', status: 'new',
+    why: 'Luminovo is a remote-first B2B SaaS startup (Series A, backed by Cherry Ventures and General Catalyst) with an English-first culture. The BDR role focuses on multichannel outbound and pipeline generation -- your Doinstruct sales hustle and La Trobe agent management translate directly. They explicitly welcome "unconventional CVs" and care more about motivation than background. Comp range is 55-120k EUR. Gap: this is a BDR role (not AE), so it is a step back in seniority, but it is a clear path to AE at a fast-growing SaaS.',
+    changes: ['Emphasize Doinstruct outbound sales and pipeline building experience', 'Highlight multichannel marketing skills (email, LinkedIn, events) from L&R', 'Position diverse background as the "unconventional CV" they explicitly welcome', 'Frame BDR role as strategic SaaS entry point with AE growth path'] },
+  { id: 'j6', company: 'aklamio', title: 'Customer Success Manager (Mid/Senior)', location: 'Berlin (Hybrid)', type: 'csm', fit: 7, url: 'https://to.indeed.com/aa8ntgt6cmfh', status: 'new',
+    why: 'aklamio is a 60-person Berlin SaaS company in incentive marketing, serving enterprise clients like E.ON, Telefonica, and Sky. Your La Trobe enterprise account management and L&R CRM expertise map well to their needs for strategic customer success with upselling focus. They want 3-5 years in CS/Sales/AM, and you have that across La Trobe and Doinstruct. Gap: requires German C1+ ("verhandlungssicher"), so language is a hurdle. Online marketing knowledge from L&R is a bonus match.',
+    changes: ['Emphasize La Trobe enterprise account management with revenue responsibility', 'Highlight L&R online marketing and CRM systems expertise', 'Position Doinstruct experience as proof of strategic customer engagement', 'Note German gap honestly but highlight strong English and willingness to grow'] },
+  { id: 'j7', company: 'FRITZ!', title: 'Marketing Automation Manager CRM', location: 'Berlin (Hybrid)', type: 'marketing', fit: 7, url: 'https://to.indeed.com/aa4k276ghgkw', status: 'new',
+    why: 'Your L&R "Project Clean" Dynamics 365 overhaul is almost a direct rehearsal for this role. FRITZ! needs someone to build scalable CRM architecture with focus on internationalization, automation, and personalization -- exactly what you did at L&R. The role involves email campaigns, marketing automation, segmentation, and A/B testing, all of which you have hands-on experience with (Mailchimp, email campaigns, lifecycle marketing). The "International" tag suggests English skills are valued. Gap: requires German C1 and the role is B2C/D2C consumer tech, not B2B SaaS.',
+    changes: ['Lead with Project Clean: Dynamics 365 CRM overhaul, 80% input time reduction, 60% adoption increase', 'Highlight email marketing, segmentation, and automation experience from L&R', 'Emphasize international focus and native English as asset for global CRM', 'Acknowledge B2C sector shift but stress transferable CRM + marketing automation skills'] },
+  { id: 'j8', company: 'FACTUREE', title: 'CRM & Marketing Automation Manager', location: 'Berlin', type: 'marketing', fit: 7, url: 'https://to.indeed.com/aa2rnyjwlrzp', status: 'new',
+    why: 'FACTUREE has a greenfield CRM opportunity: 30k contacts in HubSpot with no automation yet. Your Project Clean at L&R (building CRM architecture from scratch, driving adoption) is the exact playbook they need. The role covers lifecycle marketing, lead nurturing, segmentation, and newsletter management -- all in your wheelhouse from L&R. Comp is 4.5-5k EUR/month. Profitable, bootstrapped company with startup energy. Gap: requires fluent German and English, and the manufacturing sector is new territory for you.',
+    changes: ['Lead with Project Clean as proof of building CRM systems from zero', 'Highlight lifecycle marketing and lead nurturing expertise from L&R', 'Emphasize Mailchimp, email campaign, and segmentation hands-on experience', 'Position startup adaptability from Doinstruct for this growing team'] },
+  { id: 'j9', company: 'Kuro Technology', title: 'Customer Success Manager', location: 'Berlin', type: 'csm', fit: 7, url: 'https://to.indeed.com/aac9msqm7slq', status: 'new',
+    why: 'Kuro is a 10-person early-stage construction-tech SaaS, and you would be one of the first CS hires building the function from scratch. Your Doinstruct co-founder experience wearing every hat is a direct match for this "no playbook exists" role. They want someone who can onboard enterprise customers, drive adoption, and feed insights back to product -- exactly what you did at Doinstruct. Comp is $54-78k. Gap: requires fluent German and English, and construction tech is unfamiliar territory.',
+    changes: ['Lead with Doinstruct co-founder experience building CS from zero', 'Highlight enterprise onboarding and user adoption skills', 'Emphasize product feedback loop experience from startup context', 'Position startup energy and willingness to build processes from scratch'] },
+  { id: 'j10', company: 'Ravio', title: 'Account Executive DACH', location: 'Remote (Germany)', type: 'ae', fit: 6, url: 'https://to.indeed.com/aavv484skc7y', status: 'new',
+    why: 'Ravio is a fast-growing HR-tech SaaS (1,500+ clients) focused on compensation data. The AE role owns the full DACH sales cycle with strong autonomy. Your La Trobe account management and Doinstruct full-cycle sales experience align well. They explicitly welcome candidates without sales backgrounds (e.g. from HR, recruiting, CS), which opens the door. Comp is 69-94k EUR + uncapped commission + equity. Gap: requires fluent German, and you lack direct HR-tech or compensation domain experience.',
+    changes: ['Emphasize La Trobe full-cycle account management across multiple markets', 'Highlight Doinstruct sales experience and pipeline building', 'Position cross-functional background as the "non-traditional" profile they welcome', 'Acknowledge HR-tech domain gap but stress rapid learning from Doinstruct pivot'] },
+];
+
+function getTamaState(doneToday, energy, mood) {
+  const energyLevel = energy || 0;
+  const moodLevel = mood !== null && mood !== undefined ? mood : -1;
+
+  // Determine base mood from task completion (fallback if mood not explicitly set)
+  let base;
+  if (doneToday === 0) base = { mood: 'sleepy', eyes: 'sleepy', mouth: 'sleepy', cheeks: false, brow: false, status: 'Zzz... do something to wake me up', anim: '' };
+  else if (doneToday <= 2) base = { mood: 'neutral', eyes: 'neutral', mouth: 'neutral', cheeks: false, brow: false, status: "I'm awake! Keep going.", anim: '' };
+  else if (doneToday <= 4) base = { mood: 'happy', eyes: 'happy', mouth: 'happy', cheeks: true, brow: false, status: "Mmm that's the stuff. More!", anim: '' };
+  else if (doneToday <= 6) base = { mood: 'ecstatic', eyes: 'happy', mouth: 'ecstatic', cheeks: true, brow: false, status: "LET'S GO! I'm so full!", anim: '' };
+  else base = { mood: 'ecstatic', eyes: 'happy', mouth: 'ecstatic', cheeks: true, brow: false, status: "I'm THRIVING. You're a machine.", anim: '' };
+
+  // Override with explicit mood check-in (0-4)
+  if (moodLevel >= 0) {
+    if (moodLevel === 0) {
+      // Upset: round eyes with V-shaped brows, downturned frown
+      base = { mood: 'upset', eyes: 'upset', mouth: 'frown', cheeks: false, brow: true, status: "Hey... you ok? I'm here for you.", anim: '' };
+    }
+    else if (moodLevel === 1) {
+      // Meh: flat horizontal lines for eyes, flat line mouth
+      base = { mood: 'meh', eyes: 'meh', mouth: 'flat', cheeks: false, brow: false, status: "Hanging in there. One thing at a time.", anim: '' };
+    }
+    else if (moodLevel === 2) {
+      // OK: neutral round eyes, small upward curve mouth
+      base = { mood: 'ok', eyes: 'neutral', mouth: 'small-curve', cheeks: false, brow: false, status: "Things are okay. Keep it going.", anim: '' };
+    }
+    else if (moodLevel === 3) {
+      // Happy: crescent/arc eyes (squint), wide smile, visible pink cheeks
+      base = { mood: 'happy', eyes: 'happy', mouth: 'happy', cheeks: true, brow: false, status: "I love this energy! Let's go!", anim: '' };
+    }
+    else if (moodLevel === 4) {
+      // Hyped: extra wide eyes with sparkle, big open D-shape mouth
+      base = { mood: 'hyped', eyes: 'sparkle', mouth: 'big-smile', cheeks: true, brow: false, status: "YOU'RE FIRED UP! Let's DO this!", anim: '' };
+    }
+  }
+
+  if (energyLevel >= 4 && doneToday >= 3) base.status = "We're LOCKED IN. Let's go!";
+  else if (energyLevel <= 1 && energyLevel > 0) base.status = "Low battery... take it easy today.";
+
+  return base;
+}
+
+// ===== TAMAGOTCHI SVG HATS =====
+function PixelFood({ type }) {
+  const s = { width: 18, height: 18 };
+  const foods = {
+    apple: (
+      <svg viewBox="0 0 24 24" style={s} fill="none" xmlns="http://www.w3.org/2000/svg">
+        <path d="M12 3v3" stroke="var(--green)" strokeWidth="1.5" strokeLinecap="round"/>
+        <path d="M14 4c1-1 2.5-.5 2.5-.5" stroke="var(--green)" strokeWidth="1.2" strokeLinecap="round"/>
+        <path d="M12 8c-4 0-6 3-6 6.5S9 21 12 21s6-2.5 6-6.5S16 8 12 8z" fill="var(--green)"/>
+        <path d="M12 8c-1 0-2 .5-2.8 1.2" stroke="var(--green)" strokeWidth="0.5" opacity="0.4"/>
+      </svg>
+    ),
+    pizza: (
+      <svg viewBox="0 0 24 24" style={s} fill="none" xmlns="http://www.w3.org/2000/svg">
+        <path d="M12 3L3 20h18L12 3z" fill="var(--green)" opacity="0.85"/>
+        <path d="M12 3L3 20h18L12 3z" stroke="var(--green)" strokeWidth="1.5" strokeLinejoin="round"/>
+        <circle cx="10" cy="14" r="1.5" fill="var(--bg, #000)" opacity="0.5"/>
+        <circle cx="13" cy="11" r="1.2" fill="var(--bg, #000)" opacity="0.5"/>
+        <circle cx="12" cy="17" r="1" fill="var(--bg, #000)" opacity="0.4"/>
+      </svg>
+    ),
+    donut: (
+      <svg viewBox="0 0 24 24" style={s} fill="none" xmlns="http://www.w3.org/2000/svg">
+        <circle cx="12" cy="12" r="8" fill="var(--green)"/>
+        <circle cx="12" cy="12" r="3" fill="var(--bg-card, #111)"/>
+        <path d="M5.5 9c1-1.5 2.5-2.5 4-3" stroke="var(--green)" strokeWidth="1.5" opacity="0.4" strokeLinecap="round"/>
+        <circle cx="8" cy="9" r="0.8" fill="var(--bg, #000)" opacity="0.35"/>
+        <circle cx="14" cy="7.5" r="0.7" fill="var(--bg, #000)" opacity="0.35"/>
+        <circle cx="16" cy="11" r="0.6" fill="var(--bg, #000)" opacity="0.3"/>
+      </svg>
+    ),
+    carrot: (
+      <svg viewBox="0 0 24 24" style={s} fill="none" xmlns="http://www.w3.org/2000/svg">
+        <path d="M12 4c-1.5-.5-3 0-3.5 1s0 2.5 1.5 2.5c.5 0 1-.2 1.3-.5" stroke="var(--green)" strokeWidth="1.3" strokeLinecap="round" opacity="0.6"/>
+        <path d="M13 4c1.5-.5 2.5.5 2.5 1.5s-1 1.5-1.8 1.2" stroke="var(--green)" strokeWidth="1.3" strokeLinecap="round" opacity="0.6"/>
+        <path d="M12 7c1.5 0 3 1 3 2.5L12 21l-3-11.5c0-1.5 1.5-2.5 3-2.5z" fill="var(--green)"/>
+      </svg>
+    ),
+    burger: (
+      <svg viewBox="0 0 24 24" style={s} fill="none" xmlns="http://www.w3.org/2000/svg">
+        <path d="M5 12h14" stroke="var(--green)" strokeWidth="1.5" strokeLinecap="round"/>
+        <path d="M4 14.5c0 0 1 1 3.5 1s3-1 4.5-1 3 1 4.5 1 3.5-1 3.5-1" stroke="var(--green)" strokeWidth="1.2" opacity="0.5"/>
+        <path d="M5 13h14v4c0 1-1 2-2.5 2h-9C6 19 5 18 5 17v-4z" fill="var(--green)"/>
+        <path d="M5 12c0-3.5 3.5-6 7-6s7 2.5 7 6" fill="var(--green)" opacity="0.7"/>
+        <path d="M5 12c0-3.5 3.5-6 7-6s7 2.5 7 6" stroke="var(--green)" strokeWidth="1.5"/>
+      </svg>
+    ),
+  };
+  return foods[type] || null;
+}
+
+function HatSVG({ hatId }) {
+  const hats = {
+    none: null,
+    propeller: (
+      <svg viewBox="0 0 40 22" width="40" height="22" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <circle cx="20" cy="5" r="2" fill="var(--green)"/>
+        <line x1="20" y1="7" x2="20" y2="13" stroke="var(--green)" strokeWidth="1.5"/>
+        <path d="M11 13h18v4c0 1.5-3 3-9 3s-9-1.5-9-3v-4z" fill="var(--green)"/>
+        <path d="M20 5L14 1" stroke="var(--green)" strokeWidth="2" strokeLinecap="round"/>
+        <path d="M20 5L26 1" stroke="var(--green)" strokeWidth="2" strokeLinecap="round"/>
+        <path d="M20 5L20 0" stroke="var(--green)" strokeWidth="2" strokeLinecap="round"/>
+      </svg>
+    ),
+    party: (
+      <svg viewBox="0 0 36 24" width="36" height="24" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <path d="M18 1L10 22h16L18 1z" fill="var(--green)"/>
+        <circle cx="18" cy="1.5" r="2" fill="var(--green-soft, var(--green))"/>
+        <path d="M13 14h3M16 9h3M14 18h2" stroke="var(--bg, #000)" strokeWidth="1" opacity="0.25" strokeLinecap="round"/>
+      </svg>
+    ),
+    crown: (
+      <svg viewBox="0 0 40 20" width="40" height="20" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <path d="M4 18L7 5L13 12L20 2L27 12L33 5L36 18z" fill="var(--green)"/>
+        <rect x="4" y="16" width="32" height="3" rx="1" fill="var(--green)"/>
+        <circle cx="20" cy="4" r="1.5" fill="var(--green-soft, var(--green))"/>
+        <circle cx="7" cy="6.5" r="1.2" fill="var(--green-soft, var(--green))"/>
+        <circle cx="33" cy="6.5" r="1.2" fill="var(--green-soft, var(--green))"/>
+      </svg>
+    ),
+    tophat: (
+      <svg viewBox="0 0 40 24" width="40" height="24" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <rect x="11" y="1" width="18" height="16" rx="1.5" fill="var(--green)"/>
+        <rect x="4" y="17" width="32" height="4" rx="2" fill="var(--green)"/>
+        <path d="M11 8h18" stroke="var(--bg, #000)" strokeWidth="0.8" opacity="0.15"/>
+      </svg>
+    ),
+    cowboy: (
+      <svg viewBox="0 0 52 24" width="52" height="24" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <path d="M17 10c0-5 4-9 9-9s9 4 9 9" fill="var(--green)"/>
+        <ellipse cx="26" cy="15" rx="24" ry="7" fill="var(--green)"/>
+        <path d="M4 13c2 5 10 9 22 9s20-4 22-9" stroke="var(--bg, #000)" strokeWidth="0.6" opacity="0.12"/>
+      </svg>
+    ),
+    chef: (
+      <svg viewBox="0 0 40 24" width="40" height="24" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <circle cx="12" cy="7" r="6" fill="var(--green)"/>
+        <circle cx="28" cy="7" r="6" fill="var(--green)"/>
+        <circle cx="20" cy="4" r="6.5" fill="var(--green)"/>
+        <rect x="10" y="10" width="20" height="11" rx="1.5" fill="var(--green)"/>
+        <path d="M10 17h20" stroke="var(--bg, #000)" strokeWidth="0.6" opacity="0.12"/>
+      </svg>
+    ),
+    wizard: (
+      <svg viewBox="0 0 40 30" width="40" height="30" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <path d="M20 0L8 24h24L20 0z" fill="var(--green)"/>
+        <rect x="5" y="24" width="30" height="4" rx="1.5" fill="var(--green)"/>
+        <circle cx="20" cy="4" r="2" fill="var(--green-soft, var(--green))"/>
+        <circle cx="17" cy="13" r="1" fill="var(--bg, #000)" opacity="0.15"/>
+        <circle cx="22" cy="18" r="1.3" fill="var(--bg, #000)" opacity="0.15"/>
+      </svg>
+    ),
+    angel: (
+      <svg viewBox="0 0 40 14" width="40" height="14" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <ellipse cx="20" cy="7" rx="14" ry="5" fill="none" stroke="var(--green)" strokeWidth="2.5"/>
+      </svg>
+    ),
+  };
+  if (!hats[hatId]) return null;
+  return <div style={{ lineHeight: 0, display: 'flex', justifyContent: 'center' }}>{hats[hatId]}</div>;
+}
+
+function requestNotifPermission() {
+  if ('Notification' in window && Notification.permission === 'default') Notification.requestPermission();
+}
+function sendNotif(title, body) {
+  if ('Notification' in window && Notification.permission === 'granted') new Notification(title, { body });
+}
+
+// ===== APP =====
+function App() {
+  const [view, setView] = useState('today');
+  const [dark, setDark] = useState(LS.get('dark', true));
+  const [mustHaves, setMustHaves] = useState(() => LS.get('musthaves_' + todayKey(), null) || DEFAULT_MUST_HAVES.map(m => ({ ...m, done: false, doneAt: null })));
+  const [tasks, setTasks] = useState(() => LS.get('tasks_' + todayKey(), []));
+  const [blocks, setBlocks] = useState(() => LS.get('blocks_' + todayKey(), DEFAULT_BLOCKS));
+  const [energy, setEnergy] = useState(() => LS.get('energy_' + todayKey(), 0));
+  const [mood, setMood] = useState(() => LS.get('mood_' + todayKey(), null));
+  const [xp, setXp] = useState(() => LS.get('xp', 0));
+  const [streak, setStreak] = useState(() => LS.get('streak', { count: 0, lastDate: null }));
+  const [streakDays, setStreakDays] = useState(() => LS.get('streakDays', []));
+  const [notifications, setNotifications] = useState(() => LS.get('notifications', true));
+  const [xpPopup, setXpPopup] = useState(null);
+  const [notifBanner, setNotifBanner] = useState(null);
+  const [showBlockModal, setShowBlockModal] = useState(null);
+  const [ticker, setTicker] = useState(0);
+  const [dumpText, setDumpText] = useState('');
+  const [selectedHat, setSelectedHat] = useState(() => LS.get('selectedHat', 'none'));
+  const [showHatPicker, setShowHatPicker] = useState(false);
+  const [tamaAnim, setTamaAnim] = useState('');
+  const [showHearts, setShowHearts] = useState(false);
+  const [tamaName, setTamaName] = useState(() => LS.get('tamaName', 'Brainy'));
+  const [editingTamaName, setEditingTamaName] = useState(false);
+  const [isMunching, setIsMunching] = useState(false);
+  const [hunger, setHunger] = useState(() => LS.get('hunger', 30));
+  const [isRefusing, setIsRefusing] = useState(false);
+  const [flyingFood, setFlyingFood] = useState(null);
+  const [tamaWiggleActive, setTamaWiggleActive] = useState(false);
+  const [accentHue, setAccentHue] = useState(() => LS.get('accentHue', 0));
+  const [paletteSeed, setPaletteSeed] = useState(() => LS.get('paletteSeed', 0));
+  const [testMode, setTestMode] = useState(() => LS.get('testMode', false));
+  const [pageKey, setPageKey] = useState('today');
+  const [jobs, setJobs] = useState(() => {
+    const JOB_VER = 3;
+    const cached = LS.get('jobs', null);
+    const ver = LS.get('jobsVersion', 0);
+    if (!cached || ver < JOB_VER) { LS.set('jobsVersion', JOB_VER); LS.set('jobs', JOB_LISTINGS); return JOB_LISTINGS; }
+    return cached;
+  });
+  const [selectedJob, setSelectedJob] = useState(null);
+  const [jobFilter, setJobFilter] = useState('all');
+  const totalTasksDone = LS.get('totalTasksDone', 0);
+
+  useEffect(() => {
+    document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light');
+    document.querySelector('meta[name="theme-color"]').content = dark ? '#000000' : '#FAF9F5';
+    LS.set('dark', dark);
+  }, [dark]);
+
+  useEffect(() => { LS.set('musthaves_' + todayKey(), mustHaves); }, [mustHaves]);
+  useEffect(() => { LS.set('tasks_' + todayKey(), tasks); }, [tasks]);
+  useEffect(() => { LS.set('blocks_' + todayKey(), blocks); }, [blocks]);
+  useEffect(() => { LS.set('energy_' + todayKey(), energy); }, [energy]);
+  useEffect(() => { LS.set('mood_' + todayKey(), mood); }, [mood]);
+  useEffect(() => { LS.set('hunger', hunger); }, [hunger]);
+  // Hunger ticks down over time (loses 1 every 2 minutes, min 0)
+  useEffect(() => {
+    const iv = setInterval(() => { setHunger(h => Math.max(0, h - 1)); }, 120000);
+    return () => clearInterval(iv);
+  }, []);
+  useEffect(() => { LS.set('xp', xp); }, [xp]);
+  useEffect(() => { LS.set('streak', streak); }, [streak]);
+  useEffect(() => { LS.set('streakDays', streakDays); }, [streakDays]);
+  useEffect(() => { LS.set('notifications', notifications); }, [notifications]);
+  useEffect(() => { LS.set('selectedHat', selectedHat); }, [selectedHat]);
+  useEffect(() => { LS.set('tamaName', tamaName); }, [tamaName]);
+  useEffect(() => { LS.set('jobs', jobs); }, [jobs]);
+  useEffect(() => { LS.set('paletteSeed', paletteSeed); }, [paletteSeed]);
+  useEffect(() => { LS.set('testMode', testMode); }, [testMode]);
+
+  useEffect(() => { const i = setInterval(() => setTicker(t => t + 1), 30000); return () => clearInterval(i); }, []);
+  useEffect(() => { if (notifications) requestNotifPermission(); }, [notifications]);
+
+  useEffect(() => {
+    if (!notifications) return;
+    const check = () => {
+      const n = now(); const h = n.getHours(), m = n.getMinutes();
+      mustHaves.forEach(mh => {
+        if (!mh.done && mh.reminderH === h && mh.reminderM === m) sendNotif('Second Brain', `Time for: ${mh.label}`);
+      });
+    };
+    const i = setInterval(check, 60000); check(); return () => clearInterval(i);
+  }, [mustHaves, notifications]);
+
+  // Apply accent color palette
+  useEffect(() => {
+    const palette = generateAccentPalette(accentHue);
+    Object.entries(palette).forEach(([key, value]) => {
+      document.documentElement.style.setProperty(`--accent-${key}`, value);
+    });
+    LS.set('accentHue', accentHue);
+  }, [accentHue]);
+
+  useEffect(() => {
+    const today = todayKey();
+    const allDone = mustHaves.every(m => m.done);
+    if (allDone && streak.lastDate !== today) {
+      const yesterday = new Date(Date.now() - 86400000).toISOString().split('T')[0];
+      const newCount = streak.lastDate === yesterday ? streak.count + 1 : 1;
+      setStreak({ count: newCount, lastDate: today });
+      setStreakDays(prev => [...prev.filter(d => d !== today), today].slice(-7));
+      setNotifBanner(`${newCount} day streak! All must-haves complete.`);
+      setTimeout(() => setNotifBanner(null), 3000);
+    }
+  }, [mustHaves]);
+
+  const feedTama = () => {
+    setTamaAnim('tama-bounce');
+    setShowHearts(true);
+    const t = LS.get('totalTasksDone', 0) + 1;
+    LS.set('totalTasksDone', t);
+    setTimeout(() => { setTamaAnim(''); setShowHearts(false); }, 800);
+  };
+
+  const feedTamaWithFood = (foodIndex, btnEl) => {
+    // Too full? Refuse!
+    if (hunger >= 90) {
+      setIsRefusing(true);
+      setTimeout(() => setIsRefusing(false), 1200);
+      return;
+    }
+    // Flying food: clone the food SVG and animate it
+    if (btnEl) {
+      const rect = btnEl.getBoundingClientRect();
+      setFlyingFood({ x: rect.left + rect.width / 2, y: rect.top, index: foodIndex, id: Date.now() });
+      setTimeout(() => setFlyingFood(null), 600);
+    }
+    // Delay munch until food arrives
+    setTimeout(() => {
+      setIsMunching(true);
+      setShowHearts(true);
+      setTamaAnim('tama-bounce');
+      setHunger(h => Math.min(100, h + 15));
+      const t = LS.get('totalTasksDone', 0) + 1;
+      LS.set('totalTasksDone', t);
+      setTimeout(() => { setIsMunching(false); setTamaAnim(''); setShowHearts(false); }, 1200);
+    }, 400);
+  };
+
+  const changeView = (v) => { setPageKey(v + '_' + Date.now()); setView(v); };
+
+  const toggleMustHave = (id) => {
+    setMustHaves(prev => prev.map(m => {
+      if (m.id !== id) return m;
+      const newDone = !m.done;
+      if (newDone) { setXp(x => x + MUST_HAVE_XP); showXpGain(MUST_HAVE_XP); feedTama(); }
+      else { setXp(x => Math.max(0, x - MUST_HAVE_XP)); }
+      return { ...m, done: newDone, doneAt: newDone ? new Date().toLocaleTimeString('en-AU', { hour: 'numeric', minute: '2-digit' }) : null };
+    }));
+  };
+
+  const showXpGain = (amount) => { setXpPopup(`+${amount} XP`); setTimeout(() => setXpPopup(null), 800); };
+
+  const addTask = () => {
+    if (!dumpText.trim()) return;
+    setTasks(prev => [...prev, { id: 'task_' + Date.now(), label: dumpText.trim(), done: false, difficulty: 'medium', addedAt: Date.now() }]);
+    setDumpText('');
+  };
+
+  const toggleTask = (id) => {
+    setTasks(prev => prev.map(t => {
+      if (t.id !== id) return t;
+      const newDone = !t.done;
+      if (newDone) { const gain = XP_PER_DIFFICULTY[t.difficulty]; setXp(x => x + gain); showXpGain(gain); feedTama(); }
+      else { setXp(x => Math.max(0, x - XP_PER_DIFFICULTY[t.difficulty])); }
+      return { ...t, done: newDone };
+    }));
+  };
+
+  const setTaskDifficulty = (id, diff) => setTasks(prev => prev.map(t => t.id === id ? { ...t, difficulty: diff } : t));
+  const deleteTask = (id) => setTasks(prev => prev.filter(t => t.id !== id));
+
+  const getActiveBlock = () => {
+    const n = now(); const mins = n.getHours() * 60 + n.getMinutes();
+    return blocks.find(b => { const s = b.startH * 60 + b.startM; const e = b.endH * 60 + b.endM; return mins >= s && mins < e; });
+  };
+  const getBlockProgress = (b) => { const n = now(); const m = n.getHours()*60+n.getMinutes(); const s = b.startH*60+b.startM; const e = b.endH*60+b.endM; return Math.min(Math.max((m-s)/(e-s),0),1); };
+  const getBlockTimeLeft = (b) => { const n = now(); const m = n.getHours()*60+n.getMinutes(); return b.endH*60+b.endM-m; };
+
+  const activeBlock = getActiveBlock();
+  const lvl = getLevel(xp);
+  const doneCount = mustHaves.filter(m => m.done).length;
+
+  const getWeekDays = () => {
+    const today = now(); const dow = today.getDay(); const days = [];
+    for (let i = 0; i < 7; i++) {
+      const d = new Date(today); d.setDate(today.getDate() - dow + i);
+      const key = d.toISOString().split('T')[0];
+      days.push({ label: dayNames[i], key, filled: streakDays.includes(key), isToday: key === todayKey() });
+    }
+    return days;
+  };
+
+  return (
+    <div className="app">
+      {notifBanner && <div className="notif-banner">{notifBanner}</div>}
+      {xpPopup && <div className="xp-popup">{xpPopup}</div>}
+
+      <div key={pageKey} className="page-enter">
+        {view === 'today' && <TodayView {...{ dark, setDark, mustHaves, toggleMustHave, tasks, toggleTask, setTaskDifficulty, deleteTask, blocks, activeBlock, getBlockProgress, getBlockTimeLeft, energy, setEnergy, mood, setMood, xp, lvl, doneCount, streak, getWeekDays, dumpText, setDumpText, addTask, setShowBlockModal, selectedHat, setSelectedHat, showHatPicker, setShowHatPicker, tamaAnim, showHearts, totalTasksDone, tamaName, setTamaName, editingTamaName, setEditingTamaName, isMunching, feedTamaWithFood, testMode, isRefusing, flyingFood, hunger }} />}
+        {view === 'tasks' && <TasksView {...{ dark, setDark, tasks, toggleTask, setTaskDifficulty, deleteTask, dumpText, setDumpText, addTask }} />}
+        {view === 'jobs' && <JobsView {...{ dark, setDark, jobs, setJobs, selectedJob, setSelectedJob, jobFilter, setJobFilter }} />}
+        {view === 'stats' && <StatsView {...{ dark, setDark, xp, lvl, streak, mustHaves, tasks, doneCount, streakDays }} />}
+        {view === 'settings' && <SettingsView {...{ dark, setDark, notifications, setNotifications, accentHue, setAccentHue, paletteSeed, setPaletteSeed, testMode, setTestMode }} />}
+      </div>
+
+      {showBlockModal && <BlockModal
+        block={showBlockModal === 'new' ? null : showBlockModal}
+        onClose={() => setShowBlockModal(null)}
+        onSave={(block) => {
+          if (showBlockModal === 'new') setBlocks(prev => [...prev, { ...block, id: 'b_' + Date.now() }].sort((a,b) => (a.startH*60+a.startM) - (b.startH*60+b.startM)));
+          else setBlocks(prev => prev.map(b => b.id === block.id ? block : b));
+          setShowBlockModal(null);
+        }}
+        onDelete={showBlockModal !== 'new' ? () => { setBlocks(prev => prev.filter(b => b.id !== showBlockModal.id)); setShowBlockModal(null); } : null}
+      />}
+
+      <BottomNav view={view} setView={changeView} />
+    </div>
+  );
+}
+
+// ===== TODAY VIEW =====
+function TodayView({ dark, setDark, mustHaves, toggleMustHave, tasks, toggleTask, setTaskDifficulty, deleteTask, blocks, activeBlock, getBlockProgress, getBlockTimeLeft, energy, setEnergy, mood, setMood, xp, lvl, doneCount, streak, getWeekDays, dumpText, setDumpText, addTask, setShowBlockModal, selectedHat, setSelectedHat, showHatPicker, setShowHatPicker, tamaAnim, showHearts, totalTasksDone, tamaName, setTamaName, editingTamaName, setEditingTamaName, isMunching, feedTamaWithFood, testMode, isRefusing, flyingFood, hunger }) {
+  const todayDone = doneCount + tasks.filter(t => t.done).length;
+  const tamaState = getTamaState(todayDone, energy, mood);
+  const tamaCardRef = React.useRef(null);
+  const foodTypes = ['apple', 'pizza', 'donut', 'carrot', 'burger'];
+  const hatStats = { streak: streak.count, level: lvl.level, todayDone, totalTasksDone: LS.get('totalTasksDone', 0) };
+  const currentHat = HATS.find(h => h.id === selectedHat) || HATS[0];
+
+  // Idle animation system
+  const [idleBehavior, setIdleBehavior] = React.useState('idle');
+  const [thinkContent, setThinkContent] = React.useState('...');
+  const idleTimerRef = React.useRef(null);
+  const idleRevertRef = React.useRef(null);
+
+  React.useEffect(() => {
+    const thinkTexts = ['...', '?!', 'hmm', 'zzz', ':)', '!!'];
+    const baseBehaviors = [
+      { id: 'idle', weight: 25 },
+      { id: 'lookLeft', weight: 10 },
+      { id: 'lookRight', weight: 10 },
+      { id: 'think', weight: 10 },
+      { id: 'laugh', weight: 7 },
+      { id: 'fidget', weight: 12 },
+      { id: 'yawn', weight: 10 },
+      { id: 'hatIdle', weight: selectedHat !== 'none' ? 16 : 0 },
+    ];
+
+    function pickBehavior() {
+      const adjusted = baseBehaviors.map(b => {
+        let w = b.weight;
+        const e = energy || 0;
+        if (e >= 4) {
+          if (b.id === 'fidget') w *= 2.5;
+          if (b.id === 'yawn') w *= 0.2;
+          if (b.id === 'laugh') w *= 1.5;
+        } else if (e <= 2 && e > 0) {
+          if (b.id === 'yawn') w *= 2.5;
+          if (b.id === 'fidget') w *= 0.3;
+          if (b.id === 'lookLeft' || b.id === 'lookRight') w *= 0.5;
+        }
+        return { ...b, weight: w };
+      });
+      const total = adjusted.reduce((s, b) => s + b.weight, 0);
+      let r = Math.random() * total;
+      for (const b of adjusted) {
+        r -= b.weight;
+        if (r <= 0) return b.id;
+      }
+      return 'idle';
+    }
+
+    function cycle() {
+      const behavior = pickBehavior();
+      setIdleBehavior(behavior);
+      if (behavior === 'think') setThinkContent(thinkTexts[Math.floor(Math.random() * thinkTexts.length)]);
+
+      const duration = behavior === 'idle' ? 0 : (behavior === 'hatIdle' ? 2800 : behavior === 'yawn' ? 2500 : behavior === 'think' ? 2200 : behavior === 'laugh' ? 1200 : 1500);
+      if (duration > 0) {
+        idleRevertRef.current = setTimeout(() => setIdleBehavior('idle'), duration);
+      }
+      const nextDelay = 3000 + Math.random() * 4000;
+      idleTimerRef.current = setTimeout(cycle, nextDelay);
+    }
+
+    idleTimerRef.current = setTimeout(cycle, 2000 + Math.random() * 3000);
+    return () => {
+      clearTimeout(idleTimerRef.current);
+      clearTimeout(idleRevertRef.current);
+    };
+  }, [energy, selectedHat]);
+
+  const idleClass = idleBehavior === 'lookLeft' ? 'tama-look-left' :
+    idleBehavior === 'lookRight' ? 'tama-look-right' :
+    idleBehavior === 'fidget' ? 'tama-fidgeting' :
+    idleBehavior === 'yawn' ? 'tama-yawning' :
+    idleBehavior === 'laugh' ? 'tama-laughing' :
+    idleBehavior === 'hatIdle' ? `tama-hat-idle-${selectedHat}` : '';
+
+  return (
+    <>
+      <div className="header">
+        <div>
+          <div className="greeting">{getGreeting()}</div>
+          <div className="date-title">{formatDate()}</div>
+        </div>
+        <div className="header-right">
+          <button className="theme-toggle" onClick={() => setDark(!dark)}>
+            {dark ? (
+              <svg viewBox="0 0 24 24" width="18" height="18" stroke="currentColor" strokeWidth="1.5" fill="none">
+                <circle cx="12" cy="12" r="5"/>
+                <line x1="12" y1="1" x2="12" y2="3"/>
+                <line x1="12" y1="21" x2="12" y2="23"/>
+                <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/>
+                <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/>
+                <line x1="1" y1="12" x2="3" y2="12"/>
+                <line x1="21" y1="12" x2="23" y2="12"/>
+                <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/>
+                <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/>
+              </svg>
+            ) : (
+              <svg viewBox="0 0 24 24" width="18" height="18" stroke="currentColor" strokeWidth="1.5" fill="none">
+                <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
+              </svg>
+            )}
+          </button>
+        </div>
+      </div>
+
+      <div className="streak-card">
+        <div className="streak-fire">
+          {streak.count > 0 ? (
+            <svg viewBox="0 0 24 24" width="28" height="28" fill="var(--green)" stroke="none">
+              <path d="M13 2L3 14C3 17.3 5.7 20 9 20C11.2 20 13.2 18.8 14.2 17C15.2 18.8 17.2 20 19 20C22.3 20 25 17.3 25 14L15 2C14 0.8 13.2 0 13 2M9 18C6.8 18 5 16.2 5 14C5 12 6 10 7.5 8.5L9 10.5L10.5 8.5C12 10 13 12 13 14C13 16.2 11.2 18 9 18"/>
+            </svg>
+          ) : (
+            <svg viewBox="0 0 24 24" width="28" height="28" fill="var(--green)" stroke="none">
+              <path d="M12 2L14.5 8.5L21 9.5L16.5 14L17.5 21L12 17.8L6.5 21L7.5 14L3 9.5L9.5 8.5L12 2" opacity="0.7"/>
+              <path d="M12 4L13 7L16 7.5L13.5 10L14 13L12 11.2L10 13L10.5 10L8 7.5L11 7L12 4"/>
+            </svg>
+          )}
+        </div>
+        <div className="streak-info">
+          <div className="streak-number">{streak.count} day{streak.count !== 1 ? 's' : ''}</div>
+          <div className="streak-sub">{streak.count > 0 ? "Don't break the chain" : 'Complete all must-haves to start'}</div>
+        </div>
+        <div className="streak-week">
+          {getWeekDays().map(d => (
+            <div key={d.key} className={`streak-day${d.filled ? ' filled' : ''}${d.isToday ? ' today' : ''}`}>{d.label}</div>
+          ))}
+        </div>
+      </div>
+
+      <div className="xp-bar">
+        <div className="xp-top">
+          <div className="xp-level">Level <span>{lvl.level}</span></div>
+          <div className="xp-amount">{lvl.xpInLevel} / {lvl.xpNeeded} XP</div>
+        </div>
+        <div className="xp-track"><div className="xp-fill" style={{ width: `${Math.min(lvl.progress * 100, 100)}%` }}></div></div>
+      </div>
+
+      {/* Tamagotchi */}
+      <div className="tama-card" ref={tamaCardRef} onClick={() => setShowHatPicker(true)}>
+        <div className={`tama-creature-wrap tama-energy-${energy || 0} ${idleClass} ${isRefusing ? 'tama-refusing' : ''}`}>
+          {idleBehavior === 'think' && <div className="tama-think-bubble">{thinkContent}</div>}
+          <div className={`tama-creature ${tamaAnim || ''} ${!tamaAnim && !isMunching && !isRefusing ? 'tama-idle tama-blinking' : ''} ${isMunching ? 'tama-munching' : ''}`}>
+            <div className="tama-hat"><HatSVG hatId={selectedHat} /></div>
+            <div className="tama-body"></div>
+            <div className="tama-eyes">
+              {tamaState.brow && <div style={{ position: 'relative' }}><div className="tama-brow tama-brow-left"></div></div>}
+              <div className={`tama-eye${tamaState.eyes === 'sleepy' ? ' sleepy' : tamaState.eyes === 'happy' ? ' happy' : tamaState.eyes === 'upset' ? ' upset' : tamaState.eyes === 'meh' ? ' meh' : tamaState.eyes === 'sparkle' ? ' sparkle' : ''}`}></div>
+              <div className={`tama-eye${tamaState.eyes === 'sleepy' ? ' sleepy' : tamaState.eyes === 'happy' ? ' happy' : tamaState.eyes === 'upset' ? ' upset' : tamaState.eyes === 'meh' ? ' meh' : tamaState.eyes === 'sparkle' ? ' sparkle' : ''}`}></div>
+              {tamaState.brow && <div style={{ position: 'relative' }}><div className="tama-brow tama-brow-right"></div></div>}
+            </div>
+            <div className="tama-mouth">
+              <div className={
+                tamaState.mouth === 'sleepy' ? 'tama-mouth-sleepy' :
+                tamaState.mouth === 'neutral' ? 'tama-mouth-neutral' :
+                tamaState.mouth === 'happy' ? 'tama-mouth-happy' :
+                tamaState.mouth === 'ecstatic' ? 'tama-mouth-ecstatic' :
+                tamaState.mouth === 'frown' ? 'tama-mouth-frown' :
+                tamaState.mouth === 'flat' ? 'tama-mouth-flat' :
+                tamaState.mouth === 'small-curve' ? 'tama-mouth-small-curve' :
+                tamaState.mouth === 'big-smile' ? 'tama-mouth-big-smile' : 'tama-mouth-neutral'
+              }></div>
+            </div>
+            <div className={`tama-cheeks${tamaState.cheeks ? ' visible' : ''}`}>
+              <div className="tama-cheek"></div>
+              <div className="tama-cheek"></div>
+            </div>
+          </div>
+          {showHearts && (
+            <div className="tama-hearts">
+              <div className="tama-heart"><svg viewBox="0 0 24 24" width="14" height="14" fill="var(--green)" stroke="none"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg></div>
+              <div className="tama-heart"><svg viewBox="0 0 24 24" width="14" height="14" fill="var(--green)" stroke="none"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg></div>
+              <div className="tama-heart"><svg viewBox="0 0 24 24" width="14" height="14" fill="var(--green)" stroke="none"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg></div>
+            </div>
+          )}
+        </div>
+        <div className="tama-info">
+          {editingTamaName ? (
+            <input className="tama-name-input" value={tamaName} autoFocus
+              onChange={e => setTamaName(e.target.value)}
+              onBlur={() => setEditingTamaName(false)}
+              onKeyDown={e => { if (e.key === 'Enter') setEditingTamaName(false); }}
+              onClick={e => e.stopPropagation()}
+            />
+          ) : (
+            <div className="tama-name" onClick={e => { e.stopPropagation(); setEditingTamaName(true); }}>{tamaName}</div>
+          )}
+          <div className="tama-status">{tamaState.status}</div>
+          {selectedHat !== 'none' && (
+            <div className="tama-hat-label" style={{ display: 'flex', alignItems: 'center', gap: '5px', width: 'fit-content' }}>
+              <span style={{ width: '14px', height: '10px', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', overflow: 'hidden', flexShrink: 0 }}>
+                <span style={{ transform: 'scale(0.4)', transformOrigin: 'center center', display: 'inline-flex' }}><HatSVG hatId={selectedHat} /></span>
+              </span>
+              {currentHat.name}
+            </div>
+          )}
+          {selectedHat === 'none' && todayDone > 0 && <div className="tama-hat-label">Tap to pick a hat!</div>}
+          <div className="tama-food-row" onClick={e => e.stopPropagation()}>
+            {['apple', 'pizza', 'donut', 'carrot', 'burger'].map((foodType, i) => (
+              <button key={i} className="tama-food-btn" onClick={(e) => { e.stopPropagation(); feedTamaWithFood(i, e.currentTarget); }}>
+                <PixelFood type={foodType} />
+              </button>
+            ))}
+          </div>
+        </div>
+      </div>
+
+      {/* Flying food projectile */}
+      {flyingFood && (() => {
+        const card = tamaCardRef.current;
+        const wrap = card && card.querySelector('.tama-creature-wrap');
+        if (!wrap) return null;
+        const wr = wrap.getBoundingClientRect();
+        const targetX = wr.left + wr.width / 2;
+        const targetY = wr.top + wr.height * 0.55;
+        const dx = targetX - flyingFood.x;
+        const dy = targetY - flyingFood.y;
+        return (
+          <div key={flyingFood.id} className="tama-flying-food" style={{
+            left: flyingFood.x - 9, top: flyingFood.y - 9,
+            '--fly-dx': dx + 'px', '--fly-dy': dy + 'px'
+          }}>
+            <PixelFood type={foodTypes[flyingFood.index]} />
+          </div>
+        );
+      })()}
+
+      {/* Hat picker modal */}
+      {showHatPicker && (
+        <div className="modal-overlay" onClick={() => setShowHatPicker(false)}>
+          <div className="modal-sheet" onClick={e => e.stopPropagation()}>
+            <div className="modal-handle"></div>
+            <div className="modal-title">Hats for {tamaName}</div>
+            <div style={{ fontSize: 12, color: 'var(--text-secondary)', marginBottom: 14, fontWeight: 400 }}>
+              Complete tasks and build streaks to unlock new hats.
+            </div>
+            <div className="hat-grid">
+              {HATS.map(h => {
+                const unlocked = testMode || h.check(hatStats);
+                return (
+                  <div
+                    key={h.id}
+                    className={`hat-option${selectedHat === h.id ? ' active' : ''}${!unlocked ? ' locked' : ''}`}
+                    onClick={() => { if (unlocked) setSelectedHat(h.id); }}
+                  >
+                    <div className="hat-option-icon" style={{ width: '32px', height: '32px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                      <HatSVG hatId={h.id} />
+                    </div>
+                    <div className="hat-option-name">{h.name}</div>
+                    {!unlocked && <div className="hat-option-req">{h.req}</div>}
+                    {unlocked && selectedHat === h.id && <div className="hat-option-req" style={{ color: 'var(--green)' }}>Equipped</div>}
+                  </div>
+                );
+              })}
+            </div>
+            <div className="modal-btn-row" style={{ marginTop: 16 }}>
+              <button className="modal-btn modal-btn-primary" onClick={() => setShowHatPicker(false)}>Done</button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      <div className="checkin-row">
+        <div className="checkin-card">
+          <div className="checkin-label">Energy</div>
+          <div className="energy-bars">
+            {[1,2,3,4,5].map(i => (<button key={i} className={`energy-bar${energy >= i ? ' active' : ''}`} onClick={() => setEnergy(i)} />))}
+          </div>
+          <div className="energy-text">{energy === 0 ? 'Tap to set' : ['','Low','Meh','OK','Good','Locked in'][energy]}</div>
+        </div>
+        <div className="checkin-card">
+          <div className="checkin-label">Mood</div>
+          <div className="mood-options">
+            {[
+              { svg: <svg viewBox="0 0 20 20" width="20" height="20" stroke="currentColor" strokeWidth="1.5" fill="none"><circle cx="10" cy="10" r="9"/><circle cx="7" cy="8" r="1.2" fill="currentColor" stroke="none"/><circle cx="13" cy="8" r="1.2" fill="currentColor" stroke="none"/><path d="M7 7L6 6" strokeLinecap="round"/><path d="M13 7L14 6" strokeLinecap="round"/><path d="M10 13C8 13 7 11.5 7 11" strokeLinecap="round"/></svg> },
+              { svg: <svg viewBox="0 0 20 20" width="20" height="20" stroke="currentColor" strokeWidth="1.5" fill="none"><circle cx="10" cy="10" r="9"/><line x1="7" y1="8" x2="7" y2="9"/><line x1="13" y1="8" x2="13" y2="9"/><line x1="7" y1="13" x2="13" y2="13" strokeLinecap="round"/></svg> },
+              { svg: <svg viewBox="0 0 20 20" width="20" height="20" stroke="currentColor" strokeWidth="1.5" fill="none"><circle cx="10" cy="10" r="9"/><circle cx="7" cy="8" r="1.2" fill="currentColor" stroke="none"/><circle cx="13" cy="8" r="1.2" fill="currentColor" stroke="none"/><path d="M7 12C8 13 9 13.5 10 13.5C11 13.5 12 13 13 12" strokeLinecap="round"/></svg> },
+              { svg: <svg viewBox="0 0 20 20" width="20" height="20" stroke="currentColor" strokeWidth="1.5" fill="none"><circle cx="10" cy="10" r="9"/><path d="M7 8C7 7.4 7.4 7 8 7C8.6 7 9 7.4 9 8" fill="currentColor" stroke="none"/><path d="M11 8C11 7.4 11.4 7 12 7C12.6 7 13 7.4 13 8" fill="currentColor" stroke="none"/><path d="M7 12C8 14 9 14.5 10 14.5C11 14.5 12 14 13 12" strokeLinecap="round"/></svg> },
+              { svg: <svg viewBox="0 0 20 20" width="20" height="20" stroke="currentColor" strokeWidth="1.5" fill="none"><circle cx="10" cy="10" r="9"/><path d="M7 8L6.5 6.5L7 5" fill="currentColor" stroke="currentColor"/><path d="M13 8L13.5 6.5L13 5" fill="currentColor" stroke="currentColor"/><path d="M6 12C7 15 8.5 15.5 10 15.5C11.5 15.5 13 15 14 12" strokeLinecap="round"/></svg> }
+            ].map((item, i) => (
+              <button key={i} className={`mood-btn${mood === i ? ' active' : ''}`} onClick={() => setMood(i)}>{item.svg}</button>
+            ))}
+          </div>
+        </div>
+      </div>
+
+      <div className="section">
+        <div className="section-header">
+          <span className="section-title">Must-haves</span>
+          <span className="section-meta">{doneCount} of {mustHaves.length}</span>
+        </div>
+        {mustHaves.map(m => (
+          <div key={m.id} className={`task-item${m.done ? ' checked' : ''}`} onClick={() => toggleMustHave(m.id)}>
+            <div className={`task-check${m.done ? ' done' : ''}`}></div>
+            <div className="task-content">
+              <div className="task-label">{m.label}</div>
+              <div className="task-sub">{m.sub}</div>
+            </div>
+            <div className={`tag tag-${m.done ? 'done' : m.tag}`}>{m.done && m.doneAt ? m.doneAt : m.tagLabel}</div>
+          </div>
+        ))}
+      </div>
+
+      <div className="brain-dump">
+        <textarea className="brain-dump-input" placeholder="What's on your mind?" value={dumpText}
+          onChange={(e) => setDumpText(e.target.value)}
+          onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); addTask(); } }} rows={1} />
+        <div className="brain-dump-actions">
+          <span className="brain-dump-hint">Press enter to add</span>
+          <button className="brain-dump-btn" onClick={addTask} disabled={!dumpText.trim()}>Add</button>
+        </div>
+      </div>
+
+      {tasks.length > 0 && (
+        <div className="section">
+          <div className="section-header">
+            <span className="section-title">Tasks</span>
+            <span className="section-meta">{tasks.filter(t => t.done).length}/{tasks.length}</span>
+          </div>
+          {tasks.map(t => (
+            <div key={t.id} className={`dump-task${t.done ? ' done' : ''}`}>
+              <div className={`task-check${t.done ? ' done' : ''}`} onClick={() => toggleTask(t.id)} style={{ cursor: 'pointer' }}></div>
+              <div className="task-content" onClick={() => toggleTask(t.id)} style={{ cursor: 'pointer' }}>
+                <div className="task-label">{t.label}</div>
+              </div>
+              {!t.done && (
+                <div className="difficulty-btns">
+                  {['easy','medium','hard'].map(d => (
+                    <button key={d} className={`diff-btn${t.difficulty === d ? ' active' : ''}`} onClick={() => setTaskDifficulty(t.id, d)}>
+                      {d === 'easy' ? '10' : d === 'medium' ? '25' : '50'}
+                    </button>
+                  ))}
+                </div>
+              )}
+              {t.done && <span className="dump-task-xp">+{XP_PER_DIFFICULTY[t.difficulty]} XP</span>}
+              <button className="delete-btn" onClick={() => deleteTask(t.id)}>
+                <svg viewBox="0 0 24 24" width="16" height="16" stroke="currentColor" strokeWidth="2" fill="none">
+                  <polyline points="3 6 5 6 21 6"></polyline>
+                  <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+                  <line x1="10" y1="11" x2="10" y2="17"></line>
+                  <line x1="14" y1="11" x2="14" y2="17"></line>
+                </svg>
+              </button>
+            </div>
+          ))}
+        </div>
+      )}
+
+      <div className="section">
+        <div className="section-header">
+          <span className="section-title">Time blocks</span>
+          <button className="add-btn" onClick={() => setShowBlockModal('new')}>+ Add</button>
+        </div>
+        {blocks.map(b => {
+          const isActive = activeBlock && activeBlock.id === b.id;
+          const progress = isActive ? getBlockProgress(b) : 0;
+          const timeLeft = isActive ? getBlockTimeLeft(b) : 0;
+          return (
+            <div key={b.id} className="time-block">
+              <div className="time-col"><div className="time-text">{formatTime(b.startH, b.startM)}</div></div>
+              <div className={`block-card cat-${b.cat}${isActive ? ' active-block' : ''}`} onClick={() => setShowBlockModal(b)}>
+                <div className="block-title">{b.title}</div>
+                <div className="block-detail">{b.detail}</div>
+                {isActive && (
+                  <>
+                    <div className="block-timer"><div className="timer-dot"></div>{minutesToStr(timeLeft)}</div>
+                    <div className="block-progress" style={{ width: `${progress * 100}%` }}></div>
+                  </>
+                )}
+              </div>
+            </div>
+          );
+        })}
+      </div>
+    </>
+  );
+}
+
+// ===== TASKS VIEW =====
+function TasksView({ dark, setDark, tasks, toggleTask, setTaskDifficulty, deleteTask, dumpText, setDumpText, addTask }) {
+  const pending = tasks.filter(t => !t.done);
+  const done = tasks.filter(t => t.done);
+  return (
+    <>
+      <div className="header">
+        <div><div className="greeting">All tasks</div><div className="date-title">{tasks.length} total</div></div>
+        <div className="header-right">
+          <button className="theme-toggle" onClick={() => setDark(!dark)}>
+            {dark ? (
+              <svg viewBox="0 0 24 24" width="18" height="18" stroke="currentColor" strokeWidth="1.5" fill="none">
+                <circle cx="12" cy="12" r="5"/>
+                <line x1="12" y1="1" x2="12" y2="3"/>
+                <line x1="12" y1="21" x2="12" y2="23"/>
+                <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/>
+                <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/>
+                <line x1="1" y1="12" x2="3" y2="12"/>
+                <line x1="21" y1="12" x2="23" y2="12"/>
+                <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/>
+                <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/>
+              </svg>
+            ) : (
+              <svg viewBox="0 0 24 24" width="18" height="18" stroke="currentColor" strokeWidth="1.5" fill="none">
+                <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
+              </svg>
+            )}
+          </button>
+        </div>
+      </div>
+      <div className="brain-dump" style={{ margin: '16px 24px' }}>
+        <textarea className="brain-dump-input" placeholder="Brain dump..." value={dumpText}
+          onChange={(e) => setDumpText(e.target.value)}
+          onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); addTask(); } }} rows={1} />
+        <div className="brain-dump-actions">
+          <span className="brain-dump-hint">Press enter to add</span>
+          <button className="brain-dump-btn" onClick={addTask} disabled={!dumpText.trim()}>Add</button>
+        </div>
+      </div>
+      {pending.length > 0 && (
+        <div className="section">
+          <div className="section-header"><span className="section-title">To do</span><span className="section-meta">{pending.length}</span></div>
+          {pending.map(t => (
+            <div key={t.id} className="dump-task">
+              <div className="task-check" onClick={() => toggleTask(t.id)} style={{ cursor: 'pointer' }}></div>
+              <div className="task-content" onClick={() => toggleTask(t.id)} style={{ cursor: 'pointer' }}><div className="task-label">{t.label}</div></div>
+              <div className="difficulty-btns">
+                {['easy','medium','hard'].map(d => (<button key={d} className={`diff-btn${t.difficulty === d ? ' active' : ''}`} onClick={() => setTaskDifficulty(t.id, d)}>{d === 'easy' ? '10' : d === 'medium' ? '25' : '50'}</button>))}
+              </div>
+              <button className="delete-btn" onClick={() => deleteTask(t.id)}>
+                <svg viewBox="0 0 24 24" width="16" height="16" stroke="currentColor" strokeWidth="2" fill="none">
+                  <polyline points="3 6 5 6 21 6"></polyline>
+                  <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+                  <line x1="10" y1="11" x2="10" y2="17"></line>
+                  <line x1="14" y1="11" x2="14" y2="17"></line>
+                </svg>
+              </button>
+            </div>
+          ))}
+        </div>
+      )}
+      {done.length > 0 && (
+        <div className="section">
+          <div className="section-header"><span className="section-title">Done</span><span className="section-meta">{done.length}</span></div>
+          {done.map(t => (
+            <div key={t.id} className="dump-task done">
+              <div className="task-check done" onClick={() => toggleTask(t.id)} style={{ cursor: 'pointer' }}></div>
+              <div className="task-content" onClick={() => toggleTask(t.id)} style={{ cursor: 'pointer' }}><div className="task-label">{t.label}</div></div>
+              <span className="dump-task-xp">+{XP_PER_DIFFICULTY[t.difficulty]} XP</span>
+              <button className="delete-btn" onClick={() => deleteTask(t.id)}>
+                <svg viewBox="0 0 24 24" width="16" height="16" stroke="currentColor" strokeWidth="2" fill="none">
+                  <polyline points="3 6 5 6 21 6"></polyline>
+                  <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+                  <line x1="10" y1="11" x2="10" y2="17"></line>
+                  <line x1="14" y1="11" x2="14" y2="17"></line>
+                </svg>
+              </button>
+            </div>
+          ))}
+        </div>
+      )}
+      {tasks.length === 0 && <div className="empty-state">
+        <div className="empty-state-icon">
+          <svg viewBox="0 0 24 24" width="32" height="32" stroke="currentColor" strokeWidth="1.5" fill="none">
+            <path d="M12 2C10 2 9 4 9 6C9 8 8 10 7 12C6 14 5 16 5 18C5 20 7 22 9 22H15C17 22 19 20 19 18C19 16 18 14 17 12C16 10 15 8 15 6C15 4 14 2 12 2M10 6C10 5 11 4 12 4C13 4 14 5 14 6M9 12C8 13 7 15 7 18C7 19 8 20 9 20H15C16 20 17 19 17 18C17 15 16 13 15 12"/>
+          </svg>
+        </div>
+        <div className="empty-state-text">Nothing here yet. Dump something in.</div>
+      </div>}
+    </>
+  );
+}
+
+// ===== JOBS VIEW =====
+function JobsView({ dark, setDark, jobs, setJobs, selectedJob, setSelectedJob, jobFilter, setJobFilter }) {
+  const filters = [
+    { id: 'all', label: 'All' },
+    { id: 'csm', label: 'CSM' },
+    { id: 'marketing', label: 'Marketing' },
+    { id: 'am', label: 'Account Mgmt' },
+    { id: 'ae', label: 'Account Exec' },
+  ];
+
+  const filteredJobs = jobFilter === 'all' ? jobs : jobs.filter(j => j.type === jobFilter);
+  const statusCounts = { new: jobs.filter(j => j.status === 'new').length, reviewing: jobs.filter(j => j.status === 'reviewing').length, applied: jobs.filter(j => j.status === 'applied').length };
+
+  const updateJobStatus = (jobId, status) => {
+    setJobs(prev => prev.map(j => j.id === jobId ? { ...j, status } : j));
+  };
+
+  return (
+    <>
+      <div className="header">
+        <div><div className="greeting">Job search</div><div className="date-title">Applications</div></div>
+        <div className="header-right">
+          <button className="theme-toggle" onClick={() => setDark(!dark)}>
+            {dark ? (
+              <svg viewBox="0 0 24 24" width="18" height="18" stroke="currentColor" strokeWidth="1.5" fill="none">
+                <circle cx="12" cy="12" r="5"/>
+                <line x1="12" y1="1" x2="12" y2="3"/>
+                <line x1="12" y1="21" x2="12" y2="23"/>
+                <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/>
+                <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/>
+                <line x1="1" y1="12" x2="3" y2="12"/>
+                <line x1="21" y1="12" x2="23" y2="12"/>
+                <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/>
+                <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/>
+              </svg>
+            ) : (
+              <svg viewBox="0 0 24 24" width="18" height="18" stroke="currentColor" strokeWidth="1.5" fill="none">
+                <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
+              </svg>
+            )}
+          </button>
+        </div>
+      </div>
+
+      <div className="job-count-bar">
+        <div className="job-count-item"><div className="job-count-num" style={{ color: 'var(--blue)' }}>{statusCounts.new}</div><div className="job-count-label">New</div></div>
+        <div className="job-count-item"><div className="job-count-num" style={{ color: 'var(--orange)' }}>{statusCounts.reviewing}</div><div className="job-count-label">Reviewing</div></div>
+        <div className="job-count-item"><div className="job-count-num" style={{ color: 'var(--green)' }}>{statusCounts.applied}</div><div className="job-count-label">Applied</div></div>
+      </div>
+
+      <div className="job-filters">
+        {filters.map(f => (
+          <button key={f.id} className={`job-filter-btn${jobFilter === f.id ? ' active' : ''}`} onClick={() => setJobFilter(f.id)}>{f.label}</button>
+        ))}
+      </div>
+
+      {filteredJobs.map(job => (
+        <div key={job.id} className="job-card" onClick={() => setSelectedJob(job)}>
+          <div className="job-card-top">
+            <div>
+              <div className="job-company">{job.company}</div>
+              <div className="job-title">{job.title}</div>
+              <div className="job-meta">
+                <span className="job-meta-tag">{job.location}</span>
+                <span className="job-meta-tag">{job.type.toUpperCase()}</span>
+              </div>
+              <div className={`job-status-badge job-status-${job.status}`}>{job.status}</div>
+            </div>
+            <div className={`job-fit ${job.fit >= 8 ? 'high' : job.fit >= 6 ? 'mid' : 'low'}`}>{job.fit}</div>
+          </div>
+        </div>
+      ))}
+
+      {filteredJobs.length === 0 && (
+        <div className="empty-state">
+          <div className="empty-state-icon">
+            <svg viewBox="0 0 24 24" width="32" height="32" stroke="currentColor" strokeWidth="1.5" fill="none">
+              <circle cx="11" cy="11" r="8"></circle>
+              <path d="m21 21-4.35-4.35"></path>
+            </svg>
+          </div>
+          <div className="empty-state-text">No jobs in this category yet.</div>
+        </div>
+      )}
+
+      {selectedJob && (
+        <div className="modal-overlay" onClick={() => setSelectedJob(null)}>
+          <div className="modal-sheet" onClick={e => e.stopPropagation()} style={{ maxHeight: '85vh' }}>
+            <div className="modal-handle"></div>
+            <div className="job-company" style={{ marginBottom: 4 }}>{selectedJob.company}</div>
+            <div className="modal-title" style={{ marginBottom: 8 }}>{selectedJob.title}</div>
+            <div style={{ display: 'flex', gap: 8, marginBottom: 16 }}>
+              <span className="job-meta-tag">{selectedJob.location}</span>
+              <span className="job-meta-tag">{selectedJob.type.toUpperCase()}</span>
+              <div className={`job-fit ${selectedJob.fit >= 8 ? 'high' : selectedJob.fit >= 6 ? 'mid' : 'low'}`} style={{ width: 36, height: 36, fontSize: 13 }}>{selectedJob.fit}</div>
+            </div>
+
+            <div className="job-detail-section">
+              <div className="job-detail-label">Why this fits you</div>
+              <div className="job-detail-text">{selectedJob.why}</div>
+            </div>
+
+            <div className="job-detail-section">
+              <div className="job-detail-label">Resume changes</div>
+              <ul className="job-changes-list">
+                {selectedJob.changes.map((c, i) => <li key={i}>{c}</li>)}
+              </ul>
+            </div>
+
+            <div className="job-detail-section">
+              <div className="job-detail-label">Status</div>
+              <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+                {['new', 'reviewing', 'applied'].map(s => (
+                  <button key={s} className={`job-filter-btn${selectedJob.status === s ? ' active' : ''}`}
+                    onClick={() => { updateJobStatus(selectedJob.id, s); setSelectedJob({...selectedJob, status: s}); }}>
+                    {s.charAt(0).toUpperCase() + s.slice(1)}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <button className="job-apply-btn" onClick={() => { updateJobStatus(selectedJob.id, 'applied'); setSelectedJob({...selectedJob, status: 'applied'}); window.open(selectedJob.url, '_blank'); }}>
+              Open application page
+            </button>
+
+            <div className="modal-btn-row" style={{ marginTop: 12 }}>
+              <button className="modal-btn modal-btn-secondary" onClick={() => setSelectedJob(null)}>Close</button>
+            </div>
+          </div>
+        </div>
+      )}
+    </>
+  );
+}
+
+// ===== STATS VIEW =====
+function StatsView({ dark, setDark, xp, lvl, streak, mustHaves, tasks, doneCount, streakDays }) {
+  const tasksDone = tasks.filter(t => t.done).length;
+  const weekData = [{day:'M',val:65},{day:'T',val:80},{day:'W',val:45},{day:'T',val:90},{day:'F',val:70},{day:'S',val:30},{day:'S',val:0}];
+  const todayDow = now().getDay();
+  weekData[(todayDow + 6) % 7].val = mustHaves.length > 0 ? Math.round((doneCount / mustHaves.length) * 100) : 0;
+  return (
+    <>
+      <div className="header">
+        <div><div className="greeting">Progress</div><div className="date-title">Stats</div></div>
+        <div className="header-right">
+          <button className="theme-toggle" onClick={() => setDark(!dark)}>
+            {dark ? (
+              <svg viewBox="0 0 24 24" width="18" height="18" stroke="currentColor" strokeWidth="1.5" fill="none">
+                <circle cx="12" cy="12" r="5"/>
+                <line x1="12" y1="1" x2="12" y2="3"/>
+                <line x1="12" y1="21" x2="12" y2="23"/>
+                <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/>
+                <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/>
+                <line x1="1" y1="12" x2="3" y2="12"/>
+                <line x1="21" y1="12" x2="23" y2="12"/>
+                <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/>
+                <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/>
+              </svg>
+            ) : (
+              <svg viewBox="0 0 24 24" width="18" height="18" stroke="currentColor" strokeWidth="1.5" fill="none">
+                <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
+              </svg>
+            )}
+          </button>
+        </div>
+      </div>
+      <div className="section">
+        <div className="stat-grid">
+          <div className="stat-mini"><div className="stat-mini-num" style={{ color: 'var(--green)' }}>{streak.count}</div><div className="stat-mini-label">Day streak</div></div>
+          <div className="stat-mini"><div className="stat-mini-num">{lvl.level}</div><div className="stat-mini-label">Level</div></div>
+          <div className="stat-mini"><div className="stat-mini-num">{xp}</div><div className="stat-mini-label">Total XP</div></div>
+          <div className="stat-mini"><div className="stat-mini-num">{doneCount + tasksDone}</div><div className="stat-mini-label">Done today</div></div>
+        </div>
+      </div>
+      <div className="section">
+        <div className="stat-card">
+          <h3>This week</h3>
+          <div className="week-chart">
+            {weekData.map((d, i) => (
+              <div key={i} className="week-bar-col">
+                <div className={`week-bar${i === (todayDow + 6) % 7 ? ' today-bar' : ''}`} style={{ height: `${Math.max(d.val, 4)}%` }}></div>
+                <div className="week-bar-label">{d.day}</div>
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+      <div className="section">
+        <div className="stat-card">
+          <h3>XP breakdown</h3>
+          <div style={{ fontSize: 13, lineHeight: 2, color: 'var(--text-secondary)', fontWeight: 400 }}>
+            <div>Must-haves: <span style={{ color: 'var(--green)', fontWeight: 600 }}>{doneCount * MUST_HAVE_XP} XP</span></div>
+            <div>Tasks: <span style={{ color: 'var(--green)', fontWeight: 600 }}>{tasks.filter(t=>t.done).reduce((s,t) => s + XP_PER_DIFFICULTY[t.difficulty], 0)} XP</span></div>
+          </div>
+        </div>
+      </div>
+    </>
+  );
+}
+
+// ===== SETTINGS =====
+function SettingsView({ dark, setDark, notifications, setNotifications, accentHue, setAccentHue, paletteSeed, setPaletteSeed, testMode, setTestMode }) {
+  const colorOptions = generateThreeOptions(paletteSeed);
+  return (
+    <>
+      <div className="header"><div><div className="greeting">Preferences</div><div className="date-title">Settings</div></div></div>
+      <div className="section">
+        <div className="setting-group">
+          <div className="setting-group-title">Appearance</div>
+          <div className="setting-item">
+            <div><div className="setting-label">Dark mode</div><div className="setting-desc">The good mode</div></div>
+            <div className={`toggle${dark ? ' on' : ''}`} onClick={() => setDark(!dark)}><div className="toggle-knob"></div></div>
+          </div>
+          <div style={{ marginTop: 12, paddingTop: 12, borderTop: '1px solid var(--border)' }}>
+            <div style={{ fontSize: 12, fontWeight: 500, color: 'var(--text-secondary)', marginBottom: 10 }}>Accent colour</div>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+              {colorOptions.map(hue => {
+                const palette = generateAccentPalette(hue);
+                return (
+                  <button
+                    key={hue}
+                    className="color-circle"
+                    style={{
+                      backgroundColor: palette.primary,
+                      borderColor: accentHue === hue ? palette.primary : 'transparent',
+                    }}
+                    onClick={() => setAccentHue(hue)}
+                    title={`Hue ${hue}°`}
+                  />
+                );
+              })}
+              <button
+                className="refresh-button"
+                onClick={() => setPaletteSeed(s => s + 1)}
+                title="Shuffle colors"
+              >
+                ↻
+              </button>
+            </div>
+          </div>
+        </div>
+        <div className="setting-group">
+          <div className="setting-group-title">Notifications</div>
+          <div className="setting-item">
+            <div><div className="setting-label">Push reminders</div><div className="setting-desc">Nudges for meds, tasks, blocks</div></div>
+            <div className={`toggle${notifications ? ' on' : ''}`} onClick={() => setNotifications(!notifications)}><div className="toggle-knob"></div></div>
+          </div>
+        </div>
+        <div className="setting-group">
+          <div className="setting-group-title">Data</div>
+          <div className="setting-item" onClick={() => { if (confirm('Reset everything? Streaks and XP gone.')) { Object.keys(localStorage).filter(k => k.startsWith('sb_')).forEach(k => localStorage.removeItem(k)); window.location.reload(); } }} style={{ cursor: 'pointer' }}>
+            <div><div className="setting-label" style={{ color: 'var(--red)' }}>Reset everything</div><div className="setting-desc">Clear all data and start fresh</div></div>
+          </div>
+        </div>
+        <div className="setting-group">
+          <div className="setting-group-title">Developer</div>
+          <div className="setting-item">
+            <div>
+              <div className="setting-label">Test mode</div>
+              <div className="setting-desc">Unlock all hats and features</div>
+            </div>
+            <div className={`toggle${testMode ? ' on' : ''}`} onClick={() => setTestMode(!testMode)}>
+              <div className="toggle-knob"></div>
+            </div>
+          </div>
+        </div>
+        <div className="setting-group">
+          <div className="setting-group-title">About</div>
+          <div className="setting-item"><div><div className="setting-label">Second Brain</div><div className="setting-desc">v1.0{testMode ? ' - DEV' : ''} - Built for James</div></div></div>
+        </div>
+      </div>
+    </>
+  );
+}
+
+// ===== BLOCK MODAL =====
+function BlockModal({ block, onClose, onSave, onDelete }) {
+  const [title, setTitle] = useState(block?.title || '');
+  const [detail, setDetail] = useState(block?.detail || '');
+  const [cat, setCat] = useState(block?.cat || 'free');
+  const [startH, setStartH] = useState(block?.startH ?? 9);
+  const [startM, setStartM] = useState(block?.startM ?? 0);
+  const [endH, setEndH] = useState(block?.endH ?? 10);
+  const [endM, setEndM] = useState(block?.endM ?? 0);
+  const cats = ['focus','health','faith','family','free'];
+  return (
+    <div className="modal-overlay" onClick={onClose}>
+      <div className="modal-sheet" onClick={e => e.stopPropagation()}>
+        <div className="modal-handle"></div>
+        <div className="modal-title">{block ? 'Edit block' : 'New block'}</div>
+        <input className="modal-input" placeholder="What are you doing?" value={title} onChange={e => setTitle(e.target.value)} autoFocus />
+        <input className="modal-input" placeholder="Details (optional)" value={detail} onChange={e => setDetail(e.target.value)} />
+        <div className="checkin-label" style={{ marginTop: 4 }}>Category</div>
+        <div className="cat-select">
+          {cats.map(c => (<button key={c} className={`cat-option${cat === c ? ' sel' : ''}`} onClick={() => setCat(c)}>{c.charAt(0).toUpperCase() + c.slice(1)}</button>))}
+        </div>
+        <div className="checkin-label" style={{ marginTop: 4 }}>Time</div>
+        <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+          <input className="modal-input" type="time" style={{ flex: 1, marginBottom: 0 }}
+            value={`${String(startH).padStart(2,'0')}:${String(startM).padStart(2,'0')}`}
+            onChange={e => { const [h,m] = e.target.value.split(':').map(Number); setStartH(h); setStartM(m); }} />
+          <span style={{ color: 'var(--text-tertiary)', fontWeight: 400, fontSize: 12 }}>to</span>
+          <input className="modal-input" type="time" style={{ flex: 1, marginBottom: 0 }}
+            value={`${String(endH).padStart(2,'0')}:${String(endM).padStart(2,'0')}`}
+            onChange={e => { const [h,m] = e.target.value.split(':').map(Number); setEndH(h); setEndM(m); }} />
+        </div>
+        <div className="modal-btn-row">
+          {onDelete && <button className="modal-btn modal-btn-secondary" onClick={onDelete} style={{ color: 'var(--red)', flex: 'none', padding: '13px 18px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+            <svg viewBox="0 0 24 24" width="18" height="18" stroke="currentColor" strokeWidth="1.5" fill="none">
+              <polyline points="3 6 5 6 21 6"></polyline>
+              <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+              <line x1="10" y1="11" x2="10" y2="17"></line>
+              <line x1="14" y1="11" x2="14" y2="17"></line>
+            </svg>
+          </button>}
+          <button className="modal-btn modal-btn-secondary" onClick={onClose}>Cancel</button>
+          <button className="modal-btn modal-btn-primary" onClick={() => { if (!title.trim()) return; onSave({ ...(block || {}), title: title.trim(), detail: detail.trim(), cat, startH, startM, endH, endM }); }}>Save</button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ===== BOTTOM NAV =====
+function BottomNav({ view, setView }) {
+  const tabs = [
+    { id: 'today', svg: <svg viewBox="0 0 24 24" width="20" height="20" stroke="currentColor" strokeWidth="1.5" fill="none"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="2" fill="currentColor" stroke="none"/></svg>, label: 'Today' },
+    { id: 'tasks', svg: <svg viewBox="0 0 24 24" width="20" height="20" stroke="currentColor" strokeWidth="1.5" fill="none"><line x1="8" y1="7" x2="16" y2="7"/><line x1="8" y1="12" x2="16" y2="12"/><line x1="8" y1="17" x2="16" y2="17"/></svg>, label: 'Tasks' },
+    { id: 'jobs', svg: <svg viewBox="0 0 24 24" width="20" height="20" stroke="currentColor" strokeWidth="1.5" fill="none"><path d="M20 7H4a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2z"/><path d="M16 7V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v2"/></svg>, label: 'Jobs' },
+    { id: 'stats', svg: <svg viewBox="0 0 24 24" width="20" height="20" stroke="currentColor" strokeWidth="1.5" fill="none"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/><polyline points="22 12 26 8"/></svg>, label: 'Stats' },
+    { id: 'settings', svg: <svg viewBox="0 0 24 24" width="20" height="20" stroke="currentColor" strokeWidth="1.5" fill="none"><circle cx="12" cy="12" r="3" fill="currentColor" stroke="none"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>, label: 'Settings' },
+  ];
+  return (
+    <div className="bottom-nav">
+      {tabs.map(t => (
+        <button key={t.id} className={`nav-btn${view === t.id ? ' active' : ''}`} onClick={() => setView(t.id)}>
+          <span className="nav-icon">{t.svg}</span>{t.label}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById('root')).render(<App />);
+</script>
+</body>
+</html>
